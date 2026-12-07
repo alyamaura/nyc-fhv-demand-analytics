@@ -1,0 +1,7 @@
+file,size_mb,num_rows,row_groups,num_cols
+fhvhv_tripdata_2026-01.parquet,482.43,20940373,20,25
+fhvhv_tripdata_2026-02.parquet,454.69,19875686,19,25
+fhvhv_tripdata_2026-03.parquet,507.94,22058358,22,25
+fhvhv_tripdata_2026-04.parquet,486.25,20995953,21,25
+fhvhv_tripdata_2026-05.parquet,512.67,22125744,22,25
+fhvhv_tripdata_2026-06.parquet,483.32,20775868,20,25

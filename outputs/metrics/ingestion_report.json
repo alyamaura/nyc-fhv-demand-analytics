@@ -1,0 +1,153 @@
+{
+  "spark": {
+    "spark_version": "3.5.10",
+    "master": "local[4]",
+    "default_parallelism": 4,
+    "driver_memory": "8g",
+    "shuffle_partitions": "48",
+    "adaptive_enabled": "true",
+    "ui_url": "http://DESKTOP-4CINPT5:4040"
+  },
+  "validation": {
+    "n_files": 6,
+    "months_in_filenames": [
+      "2026-01",
+      "2026-02",
+      "2026-03",
+      "2026-04",
+      "2026-05",
+      "2026-06"
+    ],
+    "missing_months": [],
+    "lookup_exists": true,
+    "warnings": []
+  },
+  "files": [
+    {
+      "file": "fhvhv_tripdata_2026-01.parquet",
+      "size_mb": 482.43,
+      "num_rows": 20940373,
+      "row_groups": 20,
+      "num_cols": 25
+    },
+    {
+      "file": "fhvhv_tripdata_2026-02.parquet",
+      "size_mb": 454.69,
+      "num_rows": 19875686,
+      "row_groups": 19,
+      "num_cols": 25
+    },
+    {
+      "file": "fhvhv_tripdata_2026-03.parquet",
+      "size_mb": 507.94,
+      "num_rows": 22058358,
+      "row_groups": 22,
+      "num_cols": 25
+    },
+    {
+      "file": "fhvhv_tripdata_2026-04.parquet",
+      "size_mb": 486.25,
+      "num_rows": 20995953,
+      "row_groups": 21,
+      "num_cols": 25
+    },
+    {
+      "file": "fhvhv_tripdata_2026-05.parquet",
+      "size_mb": 512.67,
+      "num_rows": 22125744,
+      "row_groups": 22,
+      "num_cols": 25
+    },
+    {
+      "file": "fhvhv_tripdata_2026-06.parquet",
+      "size_mb": 483.32,
+      "num_rows": 20775868,
+      "row_groups": 20,
+      "num_cols": 25
+    }
+  ],
+  "total_rows_raw_metadata": 126771982,
+  "raw_bytes": 3069506449,
+  "raw_size_human": "2.9 GB",
+  "meets_min_rows": true,
+  "meets_min_gb": true,
+  "schema_drift": {
+    "reference_file": "fhvhv_tripdata_2026-01.parquet",
+    "drift": false,
+    "details": {}
+  },
+  "column_roles": {
+    "provider": "hvfhs_license_num",
+    "pickup_ts": "pickup_datetime",
+    "dropoff_ts": "dropoff_datetime",
+    "pu_loc": "PULocationID",
+    "do_loc": "DOLocationID",
+    "distance": "trip_miles",
+    "fare": "base_passenger_fare",
+    "duration": "trip_time",
+    "driver_pay": "driver_pay",
+    "tips": "tips",
+    "tolls": "tolls"
+  },
+  "extra_columns_not_in_expected_schema": [],
+  "bronze_path": "D:\\Big-Data-Programming\\UAS\\nyc-fhv-demand-analytics-sha256\\data\\processed\\bronze\\fhvhv",
+  "bronze_stats": {
+    "n_files": 138,
+    "total_bytes": 3600084715,
+    "total_mb": 3433.31,
+    "avg_file_mb": 24.88
+  },
+  "bronze_write_sec": 598.881,
+  "bronze_rows": 126771982,
+  "sampled": false,
+  "rows_match_raw_metadata": true,
+  "rows_by_year_month": [
+    {
+      "year": 2026,
+      "month": 1,
+      "count": 20940373
+    },
+    {
+      "year": 2026,
+      "month": 2,
+      "count": 19875686
+    },
+    {
+      "year": 2026,
+      "month": 3,
+      "count": 22058358
+    },
+    {
+      "year": 2026,
+      "month": 4,
+      "count": 20995953
+    },
+    {
+      "year": 2026,
+      "month": 5,
+      "count": 22125744
+    },
+    {
+      "year": 2026,
+      "month": 6,
+      "count": 20775868
+    }
+  ],
+  "size_compare": {
+    "raw_mb": 2927.31,
+    "bronze_mb": 3433.31
+  },
+  "benchmark": {
+    "raw_read_mode": "spark.read.parquet(semua file)",
+    "benchmark_month": "2026-03",
+    "raw_full_scan_sec": 3.332,
+    "bronze_full_scan_sec": 5.964,
+    "raw_month_filter_sec": 10.495,
+    "bronze_month_filter_sec": 1.035,
+    "note": "Pengukuran sekali jalan (cache OS ikut berpengaruh). Ulangi 2-3 kali dan laporkan rata-rata bila dipakai di laporan.",
+    "partition_pruning_plan_saved": "D:\\Big-Data-Programming\\UAS\\nyc-fhv-demand-analytics-sha256\\outputs\\metrics\\explain_bronze_month_filter.txt",
+    "partition_pruning_detected": true
+  },
+  "_profile": "default",
+  "_generated_at": "2026-12-07 22:59:37"
+}
