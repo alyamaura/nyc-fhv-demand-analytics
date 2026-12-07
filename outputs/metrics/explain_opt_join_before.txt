@@ -1,0 +1,98 @@
+== Physical Plan ==
+* HashAggregate (16)
++- Exchange (15)
+   +- * HashAggregate (14)
+      +- * Project (13)
+         +- * SortMergeJoin Inner (12)
+            :- * Sort (6)
+            :  +- Exchange (5)
+            :     +- * Project (4)
+            :        +- * Filter (3)
+            :           +- * ColumnarToRow (2)
+            :              +- Scan parquet  (1)
+            +- * Sort (11)
+               +- Exchange (10)
+                  +- * Project (9)
+                     +- * Filter (8)
+                        +- Scan csv  (7)
+
+
+(1) Scan parquet 
+Output [3]: [pu_loc#3, year#19, month#20]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/Big-Data-Programming/UAS/nyc-fhv-demand-analytics-sha256/data/processed/silver/fhvhv_clean]
+PartitionFilters: [isnotnull(year#19), isnotnull(month#20), (year#19 = 2026), (month#20 = 3)]
+PushedFilters: [IsNotNull(pu_loc)]
+ReadSchema: struct<pu_loc:int>
+
+(2) ColumnarToRow [codegen id : 1]
+Input [3]: [pu_loc#3, year#19, month#20]
+
+(3) Filter [codegen id : 1]
+Input [3]: [pu_loc#3, year#19, month#20]
+Condition : isnotnull(pu_loc#3)
+
+(4) Project [codegen id : 1]
+Output [1]: [pu_loc#3]
+Input [3]: [pu_loc#3, year#19, month#20]
+
+(5) Exchange
+Input [1]: [pu_loc#3]
+Arguments: hashpartitioning(pu_loc#3, 48), ENSURE_REQUIREMENTS, [plan_id=121]
+
+(6) Sort [codegen id : 2]
+Input [1]: [pu_loc#3]
+Arguments: [pu_loc#3 ASC NULLS FIRST], false, 0
+
+(7) Scan csv 
+Output [2]: [LocationID#59, Borough#60]
+Batched: false
+Location: InMemoryFileIndex [file:/D:/Big-Data-Programming/UAS/nyc-fhv-demand-analytics-sha256/data/raw/taxi_zone_lookup.csv]
+PushedFilters: [IsNotNull(LocationID)]
+ReadSchema: struct<LocationID:string,Borough:string>
+
+(8) Filter [codegen id : 3]
+Input [2]: [LocationID#59, Borough#60]
+Condition : (isnotnull(LocationID#59) AND isnotnull(cast(LocationID#59 as int)))
+
+(9) Project [codegen id : 3]
+Output [2]: [cast(LocationID#59 as int) AS LocationID#67, Borough#60]
+Input [2]: [LocationID#59, Borough#60]
+
+(10) Exchange
+Input [2]: [LocationID#67, Borough#60]
+Arguments: hashpartitioning(LocationID#67, 48), ENSURE_REQUIREMENTS, [plan_id=130]
+
+(11) Sort [codegen id : 4]
+Input [2]: [LocationID#67, Borough#60]
+Arguments: [LocationID#67 ASC NULLS FIRST], false, 0
+
+(12) SortMergeJoin [codegen id : 5]
+Left keys [1]: [pu_loc#3]
+Right keys [1]: [LocationID#67]
+Join type: Inner
+Join condition: None
+
+(13) Project [codegen id : 5]
+Output [1]: [Borough#60]
+Input [3]: [pu_loc#3, LocationID#67, Borough#60]
+
+(14) HashAggregate [codegen id : 5]
+Input [1]: [Borough#60]
+Keys [1]: [Borough#60]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#141L]
+Results [2]: [Borough#60, count#142L]
+
+(15) Exchange
+Input [2]: [Borough#60, count#142L]
+Arguments: hashpartitioning(Borough#60, 48), ENSURE_REQUIREMENTS, [plan_id=139]
+
+(16) HashAggregate [codegen id : 6]
+Input [2]: [Borough#60, count#142L]
+Keys [1]: [Borough#60]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#137L]
+Results [2]: [Borough#60, count(1)#137L AS count#138L]
+
+

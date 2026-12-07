@@ -1,0 +1,43 @@
+== Physical Plan ==
+AdaptiveSparkPlan (6)
++- HashAggregate (5)
+   +- Exchange (4)
+      +- HashAggregate (3)
+         +- Project (2)
+            +- Scan parquet  (1)
+
+
+(1) Scan parquet 
+Output [3]: [fare#6, year#19, month#20]
+Batched: true
+Location: InMemoryFileIndex [file:/D:/Big-Data-Programming/UAS/nyc-fhv-demand-analytics-sha256/data/processed/silver/fhvhv_clean]
+PartitionFilters: [isnotnull(year#19), isnotnull(month#20), (year#19 = 2026), (month#20 = 3)]
+ReadSchema: struct<fare:double>
+
+(2) Project
+Output [1]: [fare#6]
+Input [3]: [fare#6, year#19, month#20]
+
+(3) HashAggregate
+Input [1]: [fare#6]
+Keys: []
+Functions [2]: [partial_count(1), partial_avg(fare#6)]
+Aggregate Attributes [3]: [count#859L, sum#865, count#866L]
+Results [3]: [count#862L, sum#867, count#868L]
+
+(4) Exchange
+Input [3]: [count#862L, sum#867, count#868L]
+Arguments: SinglePartition, ENSURE_REQUIREMENTS, [plan_id=711]
+
+(5) HashAggregate
+Input [3]: [count#862L, sum#867, count#868L]
+Keys: []
+Functions [2]: [count(1), avg(fare#6)]
+Aggregate Attributes [2]: [count(1)#809L, avg(fare#6)#811]
+Results [2]: [count(1)#809L AS n#810L, avg(fare#6)#811 AS avg_fare#812]
+
+(6) AdaptiveSparkPlan
+Output [2]: [n#810L, avg_fare#812]
+Arguments: isFinalPlan=false
+
+
