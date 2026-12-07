@@ -1,0 +1,12 @@
+kolom,jumlah_null,persen
+provider_code,0,0.0
+pickup_ts,0,0.0
+dropoff_ts,0,0.0
+pu_loc,0,0.0
+do_loc,0,0.0
+trip_miles,0,0.0
+fare,0,0.0
+trip_time_sec,0,0.0
+driver_pay,0,0.0
+tips,0,0.0
+tolls,0,0.0

@@ -1,0 +1,10 @@
+aturan,baris_melanggar,persen
+null_pickup_or_dropoff,0,0.0
+null_location,0,0.0
+null_distance_or_fare,0,0.0
+dropoff_not_after_pickup,4,0.0
+duration_out_of_range,9905,0.0078
+distance_out_of_range,56006,0.0442
+fare_out_of_range,167861,0.1324
+pickup_outside_study_period,0,0.0
+invalid_location_id,0,0.0

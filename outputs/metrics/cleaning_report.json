@@ -1,0 +1,178 @@
+{
+  "rows_before": 126771982,
+  "rows_after_rules": 126547984,
+  "rows_after_dedup": 126547935,
+  "rows_removed_total": 224047,
+  "rows_removed_by_rules": 223998,
+  "rows_removed_as_duplicates": 49,
+  "pct_retained": 99.8233,
+  "rule_violations_non_exclusive": [
+    {
+      "aturan": "null_pickup_or_dropoff",
+      "baris_melanggar": 0,
+      "persen": 0.0
+    },
+    {
+      "aturan": "null_location",
+      "baris_melanggar": 0,
+      "persen": 0.0
+    },
+    {
+      "aturan": "null_distance_or_fare",
+      "baris_melanggar": 0,
+      "persen": 0.0
+    },
+    {
+      "aturan": "dropoff_not_after_pickup",
+      "baris_melanggar": 4,
+      "persen": 0.0
+    },
+    {
+      "aturan": "duration_out_of_range",
+      "baris_melanggar": 9905,
+      "persen": 0.0078
+    },
+    {
+      "aturan": "distance_out_of_range",
+      "baris_melanggar": 56006,
+      "persen": 0.0442
+    },
+    {
+      "aturan": "fare_out_of_range",
+      "baris_melanggar": 167861,
+      "persen": 0.1324
+    },
+    {
+      "aturan": "pickup_outside_study_period",
+      "baris_melanggar": 0,
+      "persen": 0.0
+    },
+    {
+      "aturan": "invalid_location_id",
+      "baris_melanggar": 0,
+      "persen": 0.0
+    }
+  ],
+  "null_profile": [
+    {
+      "kolom": "provider_code",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "pickup_ts",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "dropoff_ts",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "pu_loc",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "do_loc",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "trip_miles",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "fare",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "trip_time_sec",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "driver_pay",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "tips",
+      "jumlah_null": 0,
+      "persen": 0.0
+    },
+    {
+      "kolom": "tolls",
+      "jumlah_null": 0,
+      "persen": 0.0
+    }
+  ],
+  "trip_time_mismatch_gt60s": 1590314,
+  "thresholds": {
+    "min_duration_sec": 60,
+    "max_duration_sec": 21600,
+    "min_miles": 0.1,
+    "max_miles": 100.0,
+    "min_fare": 1.0,
+    "max_fare": 500.0,
+    "deduplicate": true,
+    "dedup_keys": [
+      "provider_code",
+      "pickup_ts",
+      "dropoff_ts",
+      "pu_loc",
+      "do_loc",
+      "trip_miles",
+      "fare"
+    ],
+    "night_hours": [
+      22,
+      23,
+      0,
+      1,
+      2,
+      3,
+      4,
+      5
+    ],
+    "morning_peak_hours": [
+      6,
+      7,
+      8,
+      9
+    ],
+    "evening_peak_hours": [
+      16,
+      17,
+      18,
+      19
+    ]
+  },
+  "dedup_keys_used": [
+    "provider_code",
+    "pickup_ts",
+    "dropoff_ts",
+    "pu_loc",
+    "do_loc",
+    "trip_miles",
+    "fare"
+  ],
+  "location_validation": "lookup",
+  "silver_path": "D:\\Big-Data-Programming\\UAS\\nyc-fhv-demand-analytics-sha256\\data\\processed\\silver\\fhvhv_clean",
+  "silver_stats": {
+    "n_files": 138,
+    "total_bytes": 3999202011,
+    "total_mb": 3813.94,
+    "avg_file_mb": 27.64
+  },
+  "timings_sec": {
+    "quality_scan": 30.918,
+    "write_silver": 889.428
+  },
+  "note": "Satu baris dapat melanggar beberapa aturan; jumlah per aturan tidak saling eksklusif.",
+  "_profile": "default",
+  "_generated_at": "2026-12-07 23:16:30"
+}
