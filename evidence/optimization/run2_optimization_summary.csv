@@ -1,0 +1,5 @@
+technique,before_sec,after_sec,speedup,evidence_before,evidence_after
+Broadcast join,7.321,1.487,4.92,SortMergeJoin,BroadcastHashJoin
+Cache/persist (MEMORY_AND_DISK),3.681,17.448,0.21,3 aksi membaca ulang sumber,3 aksi membaca dari cache (setelah materialisasi)
+Partition pruning,6.574,0.393,16.73,lihat explain_opt_pruning_before.txt,PartitionFilters berisi year/month
+Repartition/coalesce (jumlah file keluaran),1.842,1.555,1.18,1 file,1 file

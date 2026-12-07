@@ -1,0 +1,55 @@
+{
+  "benchmark_month": "2026-03",
+  "results": [
+    {
+      "technique": "Broadcast join",
+      "before_sec": 10.951,
+      "after_sec": 1.99,
+      "speedup": 5.5,
+      "evidence_before": "SortMergeJoin",
+      "evidence_after": "BroadcastHashJoin"
+    },
+    {
+      "technique": "Cache/persist (MEMORY_AND_DISK)",
+      "before_sec": 5.38,
+      "after_sec": 17.426,
+      "speedup": 0.31,
+      "detail": {
+        "materialize_sec": 11.608,
+        "workload_after_cache_sec": 5.818
+      },
+      "evidence_before": "3 aksi membaca ulang sumber",
+      "evidence_after": "3 aksi membaca dari cache (setelah materialisasi)"
+    },
+    {
+      "technique": "Partition pruning",
+      "before_sec": 6.994,
+      "after_sec": 0.368,
+      "speedup": 19.01,
+      "same_row_count": true,
+      "evidence_before": "lihat explain_opt_pruning_before.txt",
+      "evidence_after": "PartitionFilters berisi year/month"
+    },
+    {
+      "technique": "Repartition/coalesce (jumlah file keluaran)",
+      "default": {
+        "seconds": 1.787,
+        "n_files": 1,
+        "total_kb": 39.5
+      },
+      "coalesce_1": {
+        "seconds": 1.303,
+        "n_files": 1,
+        "total_kb": 39.5
+      },
+      "before_sec": 1.787,
+      "after_sec": 1.303,
+      "speedup": 1.37,
+      "evidence_before": "1 file",
+      "evidence_after": "1 file"
+    }
+  ],
+  "note": "Waktu sekali jalan; pada data kecil efek bisa tidak tampak. Ulangi 2-3 kali pada data penuh.",
+  "_profile": "default",
+  "_generated_at": "2026-12-08 01:00:44"
+}
