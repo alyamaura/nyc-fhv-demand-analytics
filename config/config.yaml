@@ -1,0 +1,159 @@
+# =====================================================================
+# Konfigurasi terpusat - NYC Mobility Intelligence
+# Semua path RELATIF terhadap root project (folder yang berisi README.md).
+# Profil (bagian "profiles" di bawah) menimpa nilai default:
+#   default : data penuh Jan-Jun 2026
+#   dev     : data asli, hanya 1 file + sampel 5% (iterasi cepat)
+#   sample  : data SINTETIS di data/sample/synthetic (uji mekanik pipeline; hasil TIDAK bermakna)
+# =====================================================================
+project:
+  name: "NYC Mobility Intelligence"
+  random_seed: 42
+
+paths:
+  raw_dir: data/raw
+  raw_glob: "fhvhv_tripdata_2026-*.parquet"
+  lookup_csv: data/raw/taxi_zone_lookup.csv
+  processed_dir: data/processed
+  bronze: bronze/fhvhv             # relatif terhadap processed_dir
+  silver: silver/fhvhv_clean
+  gold: gold
+  ml_features: ml/features_sample
+  streaming_input: data/streaming_input
+  streaming_staging: data/streaming_staging
+  streaming_output: data/streaming_output
+  checkpoint: data/checkpoint
+  models: models
+  outputs: outputs
+  logs: logs
+  spark_local_dir: null            # contoh: D:/spark_tmp atau /mnt/ssd/spark_tmp
+
+period:                            # periode studi (dipakai validasi & partisi)
+  start: "2026-01-01"
+  end_exclusive: "2026-07-01"
+  expected_months: ["2026-01", "2026-02", "2026-03", "2026-04", "2026-05", "2026-06"]
+
+spark:
+  master_cores: 4                  # local[N]; mulai dari 4 pada laptop 16 GB
+  driver_memory: "8g"              # local mode: driver = executor (spark.executor.memory TIDAK berlaku)
+  shuffle_partitions: 48           # default Spark 200 terlalu banyak untuk mesin lokal
+  max_result_size: "1g"
+  adaptive_enabled: true
+  ui_port: 4040
+  timezone: "UTC"                  # label saja; timestamp TLC adalah jam dinding NYC
+
+# Kandidat nama kolom (pencocokan tidak sensitif huruf besar/kecil).
+# Pipeline MEMVERIFIKASI schema aktual dan berhenti dengan pesan jelas bila kolom wajib tidak ada.
+columns:
+  provider:    [hvfhs_license_num]
+  pickup_ts:   [pickup_datetime, tpep_pickup_datetime]
+  dropoff_ts:  [dropoff_datetime, tpep_dropoff_datetime]
+  pu_loc:      [PULocationID]
+  do_loc:      [DOLocationID]
+  distance:    [trip_miles, trip_distance]
+  fare:        [base_passenger_fare, fare_amount]
+  duration:    [trip_time]          # opsional (detik)
+  driver_pay:  [driver_pay]         # opsional
+  tips:        [tips]               # opsional
+  tolls:       [tolls]              # opsional
+  required:    [provider, pickup_ts, dropoff_ts, pu_loc, do_loc, distance, fare]
+
+# Kode lisensi HVFHS sesuai data dictionary TLC (verifikasi terhadap data Anda).
+provider_map:
+  HV0002: "Juno"
+  HV0003: "Uber"
+  HV0004: "Via"
+  HV0005: "Lyft"
+
+ingestion:
+  max_files: null                  # null = semua file; angka = hanya N file pertama (mode dev)
+  sample_fraction: null            # null = data penuh; 0.05 = sampel 5% (mode dev)
+  write_partitions: 48             # jumlah partisi saat menulis (mengontrol jumlah & ukuran file)
+  min_rows_requirement: 5000000    # syarat tugas: >= 5 juta baris ATAU >= 1 GB data mentah
+  min_gb_requirement: 1.0
+  benchmark_month: "2026-03"       # bulan untuk uji partition pruning
+
+cleaning:                          # ambang awal; sesuaikan setelah melihat laporan kualitas data
+  min_duration_sec: 60
+  max_duration_sec: 21600          # 6 jam
+  min_miles: 0.1
+  max_miles: 100.0
+  min_fare: 1.0
+  max_fare: 500.0
+  deduplicate: true
+  dedup_keys: [provider_code, pickup_ts, dropoff_ts, pu_loc, do_loc, trip_miles, fare]
+  night_hours: [22, 23, 0, 1, 2, 3, 4, 5]
+  morning_peak_hours: [6, 7, 8, 9]
+  evening_peak_hours: [16, 17, 18, 19]
+
+batch:
+  top_n_zones: 20
+  spike_zscore: 2.0
+  spike_min_trips: 30
+  udf_benchmark_rows: 2000000      # batas baris untuk benchmark UDF vs built-in
+  distance_buckets: [0, 1, 2, 3, 5, 8, 12, 20, 1000]
+
+streaming:
+  start_date: null                 # null = hari pertama yang tersedia pada data silver
+  num_days: 1
+  num_files: 6                     # jumlah file kecil (= minimal 3 micro-batch)
+  window_duration: "10 minutes"
+  watermark: "15 minutes"
+  trigger_pause_sec: 2
+  max_files_per_trigger: 1
+  spike_zscore: 2.0
+  spike_min_trips: 30
+  reset_checkpoint: true
+
+ml:
+  target: base_passenger_fare      # alternatif: duration_min
+  target_rows: 1000000             # ukuran sampel pelatihan (memori 16 GB)
+  train_ratio: 0.8
+  tuning: tvs                      # tvs (TrainValidationSplit) atau cv (CrossValidator)
+  cv_folds: 3
+  tvs_train_ratio: 0.8
+  rf_num_trees: [20]
+  rf_max_depth: [8, 12]
+  lr_reg_param: [0.0, 0.1]
+  lr_elastic_net: [0.0, 0.5]
+  parallelism: 1
+  max_predictions_plot: 5000
+
+kmeans:
+  min_trips_per_zone: 500
+  k_min: 2
+  k_max: 10
+  k: null                          # null = pilih k dengan silhouette tertinggi
+  max_iter: 50
+
+profiles:
+  dev:
+    paths:
+      processed_dir: data/processed_dev
+      streaming_input: data/streaming_input_dev
+      streaming_staging: data/streaming_staging_dev
+      streaming_output: data/streaming_output_dev
+      checkpoint: data/checkpoint_dev
+      models: models_dev
+      outputs: outputs_dev
+    ingestion: {max_files: 1, sample_fraction: 0.05, write_partitions: 16}
+    spark: {shuffle_partitions: 16}
+    ml: {target_rows: 200000}
+    kmeans: {min_trips_per_zone: 50}
+  sample:
+    paths:
+      raw_dir: data/sample/synthetic
+      lookup_csv: data/sample/synthetic/taxi_zone_lookup.csv
+      processed_dir: data/processed_sample
+      streaming_input: data/streaming_input_sample
+      streaming_staging: data/streaming_staging_sample
+      streaming_output: data/streaming_output_sample
+      checkpoint: data/checkpoint_sample
+      models: models_sample
+      outputs: outputs_sample
+    ingestion: {write_partitions: 4, min_rows_requirement: 1000, min_gb_requirement: 0.0}
+    spark: {master_cores: 2, driver_memory: "2g", shuffle_partitions: 4, ui_port: 4050}
+    batch: {udf_benchmark_rows: 20000, spike_min_trips: 2}
+    streaming: {num_files: 4, spike_min_trips: 2, trigger_pause_sec: 1}
+    ml: {target_rows: 20000, rf_num_trees: [5], rf_max_depth: [4], lr_reg_param: [0.0], lr_elastic_net: [0.0]}
+    kmeans: {min_trips_per_zone: 5, k_max: 5}

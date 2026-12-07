@@ -1,0 +1,4 @@
+# Airflow dipasang di virtual environment TERPISAH (.venv-airflow) agar tidak bentrok
+# dengan PySpark. JANGAN pasang file ini dengan "pip install -r" langsung.
+# Gunakan constraint resmi Airflow, lihat README bagian "Menjalankan Airflow".
+apache-airflow==2.9.3

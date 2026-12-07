@@ -1,0 +1,37 @@
+# Data besar & hasil proses (jangan di-commit)
+data/raw/*
+!data/raw/.gitkeep
+data/processed*/
+data/streaming_input*/
+data/streaming_staging*/
+data/streaming_output*/
+data/checkpoint*/
+*.parquet
+!data/sample/synthetic/*.parquet
+# Model & output eksekusi
+models/*
+models_*/
+!models/.gitkeep
+outputs_*/
+spark-warehouse/
+metastore_db/
+derby.log
+logs/*.log
+# Python / Jupyter / environment
+__pycache__/
+*.pyc
+.ipynb_checkpoints/
+.venv/
+.venv-airflow/
+venv/
+.env
+.pytest_cache/
+# Airflow
+airflow_home/
+# OS / IDE
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/
+
+!data/raw/taxi_zone_lookup.csv

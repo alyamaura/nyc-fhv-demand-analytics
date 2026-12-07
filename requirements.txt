@@ -1,0 +1,20 @@
+# NYC Mobility Intelligence - dependency inti (Python 3.10 / 3.11 / 3.12)
+# Spark 3.5 mendukung Java 8, 11, 17 (dan 21). Disarankan: JDK 17.
+# setuptools wajib untuk Python 3.12 (modul distutils sudah dihapus; dibutuhkan PySpark 3.5)
+setuptools>=68
+pyspark>=3.5.0,<3.6
+pandas>=2.0,<2.3
+numpy>=1.24,<2.0
+pyarrow>=14,<18
+pyyaml>=6.0
+matplotlib>=3.7
+plotly>=5.18
+psutil>=5.9
+# Notebook
+jupyterlab>=4.0
+ipykernel>=6.25
+nbformat>=5.9
+# Pengujian
+pytest>=7.4
+# Pembuatan laporan otomatis (opsional)
+python-pptx>=0.6.23
