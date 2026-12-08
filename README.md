@@ -1,197 +1,463 @@
 # NYC Mobility Intelligence
+
 **Big Data Analytics for Ride Demand, Fare Prediction, and Demand Clustering**
 
-> *Dari jutaan perjalanan Uber/Lyft menjadi keputusan operasional: di mana, kapan, dan berapa.*
+Proyek ini mengolah data perjalanan *High Volume For-Hire Vehicle* (FHVHV) dari New York City Taxi and Limousine Commission (NYC TLC) untuk menghasilkan analisis permintaan perjalanan, perbandingan pola mobilitas, simulasi pemrosesan data streaming, serta pemodelan prediksi dan pengelompokan zona.
 
-Proyek Akhir **Pemrograman untuk Big Data (SD-3339C)** - pipeline Big Data end-to-end berbasis **PySpark 3.5** pada dataset
-**NYC TLC High Volume For-Hire Vehicle (FHVHV), Januari-Juni 2026**: ingestion -> cleaning -> batch analytics -> streaming ->
-machine learning (MLlib) -> optimasi -> orkestrasi (Airflow) -> insight bisnis.
+Proyek dikembangkan sebagai implementasi pipeline Big Data menggunakan **Apache Spark melalui PySpark 3.5**, mulai dari pengambilan data hingga penyusunan insight yang dapat digunakan sebagai bahan pertimbangan operasional.
 
-* Nama repositori yang disarankan: `nyc-mobility-intelligence`
-* Deskripsi GitHub (siap tempel): *PySpark pipeline for NYC TLC FHVHV (Uber/Lyft) trips: batch analytics, Structured Streaming, MLlib fare regression, K-Means zone clustering, and Airflow orchestration.*
-* Topik: `pyspark` `big-data` `spark-mllib` `structured-streaming` `airflow` `nyc-tlc`
+> Dari data perjalanan Uber dan Lyft, proyek ini menganalisis di mana dan kapan permintaan perjalanan meningkat serta bagaimana pola perjalanan dapat dimanfaatkan untuk mendukung keputusan operasional.
 
----
+## Gambaran Proyek
 
-## 0. Status pengujian (BACA DULU - jujur dan terperinci)
-
-| Tingkat | Status | Keterangan |
-|---|---|---|
-| 1. Kode dibuat | Selesai | Seluruh modul, script, notebook, DAG, dokumen |
-| 2. Syntax diperiksa | Selesai | Seluruh `.py` di-compile; seluruh `.ipynb` divalidasi dengan `nbformat` |
-| 3. Diuji dengan **sampel sintetis** | Selesai | Pipeline penuh (ingestion -> cleaning -> batch -> streaming -> optimasi -> fitur -> ML -> clustering) dijalankan di sandbox: Python 3.12, **JDK 17**, PySpark 3.5.10, pandas 2.2.3, pyarrow 17. 15 unit test lulus. Keempat notebook dieksekusi penuh (profil `sample`) tanpa error.  DAG diimpor oleh Airflow 2.9.3 (`DagBag`: 0 error, dependency benar) dan keempat task dijalankan dengan `airflow tasks test` (semua SUCCESS); `airflow dags test` satu kali jalan penuh tidak sempat dituntaskan di sandbox (proses latar belakang dihentikan), jadi urutan antar-task terbukti lewat struktur DAG, bukan satu run utuh. |
-| 4. Dijalankan pada **dataset penuh FHVHV 2026** | **BELUM** | Dataset Anda tidak tersedia bagi pembuat project. **Belum ada satu pun angka, grafik, atau insight dari data asli.** Anda yang menjalankannya. |
-
-Konsekuensi penting:
-* Data sintetis (`data/sample/synthetic/`) hanya menguji **mekanik** pipeline (aturan cleaning, join, window, streaming, dll.). Seluruh hasil profil `sample` **tidak bermakna** dan **tidak boleh** masuk laporan; gambar profil ini diberi watermark "DATA SINTETIS".
-* Kinerja pada data penuh (ratusan juta baris) di laptop 16 GB **belum diukur**. Parameter awal (`driver_memory=8g`, `shuffle_partitions=48`, pelatihan pada sampel 1 juta baris) adalah titik awal yang masuk akal, bukan hasil pengukuran. Strategi bertahap ada di bagian 6.
-* Ambang cleaning (`config.yaml > cleaning`) bersifat awal; sesuaikan setelah membaca laporan kualitas data nyata.
-
----
-
-## 1. Struktur repositori
-
-```
-nyc-mobility-intelligence/
-├── README.md  requirements.txt  requirements-airflow.txt  .gitignore  .env.example  run_project.bat
-├── config/config.yaml               # SEMUA konfigurasi (path, Spark, aturan cleaning, streaming, ML) + profil
-├── data/
-│   ├── raw/                         # TARUH DATASET DI SINI (tidak di-commit)
-│   ├── processed/                   # bronze / silver / gold / fitur ML (dibuat pipeline)
-│   ├── streaming_input/ streaming_output/ checkpoint/
-│   └── sample/synthetic/            # data SINTETIS kecil untuk uji mekanik (~3,7 MB)
-├── notebooks/  01_ingest_parquet  02_batch_analytics  03_streaming  04_mllib   (.ipynb, tanpa output)
-├── src/        spark_session  data_ingestion  data_cleaning  batch_analytics  streaming
-│               feature_engineering  model_training  clustering  optimization  visualization  utils  cli
-├── scripts/    run_ingestion run_cleaning run_batch run_streaming run_features run_ml run_clustering
-│               run_optimization run_pipeline | env_check download_lookup make_sample_data generate_report
-├── dags/pipeline_dag.py             # Airflow: ingest >> cleaning >> batch_analytics >> model_training
-├── models/  outputs/{tables,figures,metrics}/
-├── report/  laporan.md (templat)  laporan.pdf (templat)  slides.pptx (templat)  slides.pdf (templat)
-├── docs/    architecture.md  data_dictionary.md  ai_usage.md  troubleshooting.md
-└── tests/   test_data_cleaning  test_feature_engineering  test_utils
-```
-
-## 2. Dataset dan penempatan
-
-* Sumber resmi: <https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page> (High Volume For-Hire Vehicle Trip Records, format Parquet).
-* Letakkan **6 file** di `data/raw/` dengan nama `fhvhv_tripdata_2026-01.parquet` ... `fhvhv_tripdata_2026-06.parquet`.
-  Jika nama/lokasi berbeda, ubah `paths.raw_dir` dan `paths.raw_glob` di `config/config.yaml` (atau `NYC_RAW_DIR` di `.env`).
-* Taxi Zone Lookup: `python scripts/download_lookup.py` (atau unduh manual -> `data/raw/taxi_zone_lookup.csv`).
-* **Jangan commit dataset ke GitHub** (`.gitignore` sudah mencegahnya).
-* Pipeline **tidak mengasumsikan nama kolom**: schema aktual dibaca dari file, dicocokkan lewat `columns` di `config.yaml`, dan berhenti dengan pesan jelas jika kolom wajib tidak ada. Hasil inspeksi tersimpan di `outputs/metrics/ingestion_report.json`.
-
-## 3. Persyaratan
-
-| Komponen | Versi |
+| Informasi | Keterangan |
 |---|---|
-| Python | **3.10, 3.11, atau 3.12** |
-| Java (JDK) | **17 (disarankan)**; 8/11 juga didukung Spark 3.5. *Hindari JDK 21* untuk Pandas UDF/`toPandas` (masalah Arrow) |
-| PySpark | 3.5.x (`requirements.txt`) |
-| RAM | 16 GB (lihat bagian 6) |
-| Disk kosong | >= 40 GB (bronze + silver + spill shuffle) |
-| OS | **Linux / macOS / Windows + WSL2 (disarankan)**; Windows native bisa untuk notebook 01-04 tetapi butuh `winutils` (lihat `docs/troubleshooting.md`) |
-| Docker | **Tidak diperlukan** |
+| Nama proyek | NYC Mobility Intelligence |
+| Mata kuliah | Pemrograman untuk Big Data (SD-3339C) |
+| Dataset | NYC TLC High Volume For-Hire Vehicle (FHVHV) Trip Records |
+| Periode data | Januari–Juni 2026 |
+| Format data | Parquet |
+| Teknologi utama | Python, PySpark 3.5, Spark SQL, Spark Structured Streaming, Spark MLlib |
+| Orkestrasi | Apache Airflow |
+| Fokus analisis | Permintaan perjalanan, analisis batch, streaming, prediksi tarif, dan clustering zona |
 
-## 4. Instalasi (tanpa Docker)
+## Fitur dan Ruang Lingkup
+
+Pipeline proyek terdiri atas beberapa tahap yang saling terhubung:
+
+1. **Data ingestion** — membaca file FHVHV berformat Parquet, memeriksa struktur kolom, dan menyimpan data ke lapisan awal (*bronze*).
+2. **Data cleaning** — menangani data yang tidak sesuai dengan aturan kualitas data dan menghasilkan data bersih pada lapisan *silver*.
+3. **Batch analytics** — menganalisis permintaan perjalanan berdasarkan zona dan waktu, membandingkan pola perjalanan, serta mengidentifikasi periode dengan aktivitas tinggi.
+4. **Structured Streaming** — mensimulasikan aliran data perjalanan secara bertahap menggunakan micro-batch dan menganalisis perubahan permintaan berdasarkan zona.
+5. **Feature engineering** — membentuk fitur yang diperlukan untuk proses pemodelan.
+6. **Machine learning** — membangun model regresi menggunakan Spark MLlib untuk memperkirakan tarif perjalanan.
+7. **Zone clustering** — menggunakan K-Means untuk mengelompokkan zona berdasarkan karakteristik permintaannya.
+8. **Optimization** — mengevaluasi rencana eksekusi Spark dan menerapkan pengaturan pemrosesan yang sesuai.
+9. **Orchestration** — mengatur urutan eksekusi pipeline menggunakan Apache Airflow.
+
+## Teknologi yang Digunakan
+
+| Teknologi | Penggunaan |
+|---|---|
+| Python 3.10–3.12 | Bahasa pemrograman utama |
+| Apache Spark / PySpark 3.5.x | Pemrosesan data terdistribusi |
+| Spark SQL | Analisis dan transformasi data |
+| Spark Structured Streaming | Pemrosesan data berbasis micro-batch |
+| Spark MLlib | Regresi dan clustering |
+| Pandas dan PyArrow | Pendukung pengolahan serta pertukaran data |
+| Apache Airflow 2.9.3 | Orkestrasi pipeline |
+| Jupyter Notebook | Eksplorasi dan dokumentasi analisis |
+| pytest | Pengujian unit |
+
+## Struktur Direktori
+
+```text
+nyc-mobility-intelligence/
+├── config/
+│   └── config.yaml
+├── data/
+│   ├── raw/
+│   ├── processed/
+│   ├── streaming_input/
+│   ├── streaming_output/
+│   ├── checkpoint/
+│   └── sample/
+│       └── synthetic/
+├── notebooks/
+│   ├── 01_ingest_parquet.ipynb
+│   ├── 02_batch_analytics.ipynb
+│   ├── 03_streaming.ipynb
+│   └── 04_mllib.ipynb
+├── src/
+│   ├── spark_session.py
+│   ├── data_ingestion.py
+│   ├── data_cleaning.py
+│   ├── batch_analytics.py
+│   ├── streaming.py
+│   ├── feature_engineering.py
+│   ├── model_training.py
+│   ├── clustering.py
+│   ├── optimization.py
+│   ├── visualization.py
+│   ├── utils.py
+│   └── cli.py
+├── scripts/
+│   ├── run_ingestion.py
+│   ├── run_cleaning.py
+│   ├── run_batch.py
+│   ├── run_streaming.py
+│   ├── run_features.py
+│   ├── run_ml.py
+│   ├── run_clustering.py
+│   ├── run_optimization.py
+│   ├── run_pipeline.py
+│   ├── env_check.py
+│   ├── download_lookup.py
+│   ├── make_sample_data.py
+│   └── generate_report.py
+├── dags/
+│   └── pipeline_dag.py
+├── models/
+├── outputs/
+│   ├── tables/
+│   ├── figures/
+│   └── metrics/
+├── report/
+├── docs/
+├── tests/
+├── requirements.txt
+├── requirements-airflow.txt
+├── .env.example
+├── .gitignore
+├── run_project.bat
+└── README.md
+```
+
+**Keterangan direktori utama:**
+
+- `config/` menyimpan konfigurasi pipeline, termasuk lokasi data, pengaturan Spark, aturan cleaning, streaming, dan machine learning.
+- `data/raw/` menyimpan dataset asli yang digunakan sebagai input.
+- `data/processed/` menyimpan hasil pemrosesan pada setiap tahap pipeline.
+- `data/sample/synthetic/` berisi data sintetis berukuran kecil untuk pengujian alur program.
+- `notebooks/` berisi notebook untuk menjalankan dan memahami tahapan analisis.
+- `src/` berisi modul utama untuk pemrosesan data, analisis, streaming, pemodelan, dan optimasi.
+- `scripts/` berisi script untuk menjalankan setiap tahap maupun keseluruhan pipeline.
+- `dags/` berisi definisi workflow Apache Airflow.
+- `models/` menyimpan model machine learning yang dihasilkan.
+- `outputs/` menyimpan tabel, visualisasi, dan metrik hasil pemrosesan.
+- `report/` berisi dokumen laporan proyek.
+- `docs/` berisi dokumentasi teknis dan panduan penggunaan.
+- `tests/` berisi pengujian unit.
+
+## Dataset
+
+Dataset yang digunakan adalah **NYC TLC High Volume For-Hire Vehicle (FHVHV) Trip Records** periode Januari sampai Juni 2026. Data tersedia dalam format Parquet melalui situs resmi NYC TLC:
+
+[NYC TLC Trip Record Data](https://www.nyc.gov/site/tlc/about/tlc-trip-record-data.page)
+
+### Penempatan dataset
+
+Simpan enam file bulanan pada direktori `data/raw/` dengan pola nama berikut:
+
+```text
+data/raw/
+├── fhvhv_tripdata_2026-01.parquet
+├── fhvhv_tripdata_2026-02.parquet
+├── fhvhv_tripdata_2026-03.parquet
+├── fhvhv_tripdata_2026-04.parquet
+├── fhvhv_tripdata_2026-05.parquet
+└── fhvhv_tripdata_2026-06.parquet
+```
+
+Data referensi zona taksi (*Taxi Zone Lookup*) digunakan untuk menghubungkan kode lokasi perjalanan dengan informasi zona. File referensi dapat diunduh melalui script:
 
 ```bash
-# Linux / macOS / WSL2
-python3 -m venv .venv && source .venv/bin/activate
-pip install --upgrade pip && pip install -r requirements.txt
-python -m ipykernel install --user --name nyc-mobility --display-name "Python (nyc-mobility)"
-cp .env.example .env            # ubah bila perlu
-python scripts/env_check.py     # periksa Python, Java, RAM, disk, Spark, tulis-baca Parquet
+python scripts/download_lookup.py
 ```
 
+Simpan file hasil unduhan sebagai `data/raw/taxi_zone_lookup.csv`. Apabila dataset disimpan pada lokasi atau menggunakan pola nama yang berbeda, sesuaikan pengaturan `paths.raw_dir` dan `paths.raw_glob` pada `config/config.yaml`.
+
+Dataset asli tidak disertakan dalam repository agar ukuran repository tetap terkendali dan hak penggunaan data tetap diperhatikan. File pada `data/raw/` juga dikecualikan dari Git melalui `.gitignore`.
+
+### Pemeriksaan struktur data
+
+Pipeline membaca skema dari file Parquet dan mencocokkan kolom yang tersedia dengan konfigurasi pada `config/config.yaml`. Jika kolom wajib tidak ditemukan, proses akan dihentikan dengan pesan kesalahan. Informasi hasil pemeriksaan ingestion disimpan pada `outputs/metrics/ingestion_report.json`.
+
+## Persyaratan Sistem
+
+| Komponen | Persyaratan |
+|---|---|
+| Python | 3.10, 3.11, atau 3.12 |
+| Java | JDK 17 disarankan |
+| PySpark | 3.5.x |
+| RAM | Disarankan minimal 16 GB |
+| Ruang penyimpanan | Disarankan tersedia minimal 40 GB |
+| Sistem operasi | Linux, macOS, atau Windows dengan WSL2 |
+| Docker | Tidak diperlukan |
+
+Penggunaan JDK 17 direkomendasikan untuk menjaga kompatibilitas lingkungan Spark. Pada Windows, WSL2 menjadi pilihan yang disarankan untuk menjalankan keseluruhan workflow, khususnya bagian Airflow. Penggunaan Windows native dapat dilakukan untuk pengembangan dan notebook dengan penyesuaian lingkungan Hadoop/`winutils` apabila diperlukan.
+
+## Instalasi dan Persiapan Lingkungan
+
+### Linux, macOS, atau WSL2
+
+Jalankan perintah berikut dari direktori utama repository:
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+
+python -m pip install --upgrade pip
+pip install -r requirements.txt
+
+python -m ipykernel install --user \
+  --name nyc-mobility \
+  --display-name "Python (nyc-mobility)"
+
+cp .env.example .env
+python scripts/env_check.py
+```
+
+### Windows (Command Prompt)
+
+Pastikan Python dan JDK 17 sudah terpasang serta variabel `JAVA_HOME` telah diarahkan ke direktori instalasi JDK. Kemudian jalankan:
+
 ```bat
-:: Windows (CMD). Prasyarat: Python + JDK 17 terpasang, JAVA_HOME terisi
 run_project.bat setup
 run_project.bat check
 ```
 
-Jalankan `env_check.py` di **setiap perangkat anggota**. Hasil yang diharapkan: `HASIL: SIAP`.
+Pemeriksaan lingkungan dilakukan untuk memastikan Python, Java, Spark, dan kebutuhan dasar pemrosesan Parquet dapat digunakan. Jalankan pemeriksaan tersebut pada perangkat yang akan digunakan untuk menjalankan proyek.
 
-## 5. Konfigurasi
+## Konfigurasi
 
-* **`config/config.yaml`** - sumber tunggal konfigurasi. Path semuanya relatif terhadap root project.
-* **`.env`** (opsional) - menimpa nilai penting: `NYC_PROFILE`, `NYC_RAW_DIR`, `SPARK_DRIVER_MEMORY`, `SPARK_CORES`, `SPARK_SHUFFLE_PARTITIONS`, `SPARK_LOCAL_DIR`.
-* **Profil** (flag `--profile`, atau `NYC_PROFILE`):
+Konfigurasi utama proyek berada pada `config/config.yaml`. Pengaturan di dalamnya mencakup lokasi dataset, konfigurasi Spark, aturan cleaning, pengaturan streaming, serta parameter machine learning.
 
-| Profil | Data | Gunanya |
+File `.env` dapat digunakan untuk menyesuaikan konfigurasi lingkungan tanpa mengubah file konfigurasi utama. Variabel yang tersedia antara lain:
+
+| Variabel | Fungsi |
+|---|---|
+| `NYC_PROFILE` | Memilih profil eksekusi |
+| `NYC_RAW_DIR` | Menentukan direktori dataset mentah |
+| `SPARK_DRIVER_MEMORY` | Mengatur memori Spark driver |
+| `SPARK_CORES` | Mengatur jumlah core yang digunakan |
+| `SPARK_SHUFFLE_PARTITIONS` | Mengatur jumlah partisi shuffle |
+| `SPARK_LOCAL_DIR` | Menentukan direktori penyimpanan sementara Spark |
+
+### Profil eksekusi
+
+| Profil | Sumber data | Penggunaan |
 |---|---|---|
-| `default` | Seluruh dataset penuh | Hasil akhir untuk laporan |
-| `dev` | Data asli, **1 file + sampel 5%**, folder terpisah (`*_dev`) | Mengembangkan/mengecek kode dengan cepat di laptop |
-| `sample` | Data **sintetis** (`data/sample/synthetic`), folder `*_sample` | Uji mekanik tanpa dataset; **hasil tidak bermakna** |
+| `default` | Dataset asli yang tersedia | Pemrosesan dataset untuk menghasilkan output analisis |
+| `dev` | Data asli dengan cakupan terbatas | Pengembangan dan pengujian pada sebagian data |
+| `sample` | Data sintetis di `data/sample/synthetic/` | Pengujian alur program tanpa dataset asli |
 
-## 6. Cara menjalankan
+Profil `dev` menggunakan satu file dan sampel data sesuai pengaturan proyek. Profil `sample` ditujukan untuk menguji mekanisme pipeline. Hasil dari data sintetis tidak merepresentasikan kondisi perjalanan sebenarnya dan tidak digunakan sebagai temuan analisis.
 
-### 6.1 Urutan yang disarankan (laptop 16 GB)
-1. `python scripts/env_check.py`
-2. `python scripts/download_lookup.py`
-3. `python scripts/run_pipeline.py --profile dev` - memastikan seluruh tahap jalan pada **data asli kecil** (beberapa menit).
-4. Periksa `outputs_dev/` dan perbaiki konfigurasi/ambang bila perlu.
-5. `python scripts/run_pipeline.py --with-optimization` - **data penuh**. Jalankan satu pekerjaan berat dalam satu waktu; tutup aplikasi lain.
-6. `python scripts/run_streaming.py` (atau `--with-streaming` pada pipeline) untuk demo streaming.
-7. `python scripts/generate_report.py` -> `report/laporan_generated.md` (angka diisi otomatis dari hasil nyata).
+## Menjalankan Proyek
 
-Bila memori kurang: kecilkan `ml.target_rows`, `ml.rf_max_depth`, `SPARK_CORES`, atau naikkan `SPARK_DRIVER_MEMORY` (maks ~60% RAM). Gunakan `SPARK_LOCAL_DIR` pada disk berkapasitas besar.
+### 1. Pemeriksaan lingkungan dan data referensi
 
-### 6.2 Per tahap (script)
-| Tahap | Perintah | Output utama |
+```bash
+python scripts/env_check.py
+python scripts/download_lookup.py
+```
+
+### 2. Menjalankan pipeline
+
+Untuk pengujian awal menggunakan sebagian dataset asli:
+
+```bash
+python scripts/run_pipeline.py --profile dev
+```
+
+Setelah konfigurasi dan hasil tahap awal sesuai, pipeline dapat dijalankan menggunakan profil `default`:
+
+```bash
+python scripts/run_pipeline.py --profile default --with-optimization
+```
+
+Pemrosesan dataset penuh dapat membutuhkan waktu, memori, dan ruang penyimpanan yang besar. Pada perangkat dengan RAM terbatas, jalankan proses secara bertahap dan hindari menjalankan beberapa pekerjaan Spark yang berat secara bersamaan.
+
+Untuk menjalankan pipeline dengan streaming:
+
+```bash
+python scripts/run_pipeline.py --profile default --with-streaming
+```
+
+Opsi streaming dan optimasi juga dapat digunakan bersama sesuai kebutuhan perangkat.
+
+### 3. Menjalankan setiap tahap secara terpisah
+
+Setiap proses dapat dijalankan secara mandiri melalui script berikut:
+
+| Tahap | Perintah | Hasil utama |
 |---|---|---|
-| Ingestion | `python scripts/run_ingestion.py` | bronze terpartisi, `ingestion_report.json` |
-| Cleaning | `python scripts/run_cleaning.py` | silver, `cleaning_report.json` |
-| Batch analytics | `python scripts/run_batch.py` | tabel Q1-Q8, SQL, UDF benchmark, gambar, gold |
-| Streaming | `python scripts/run_streaming.py` | `streaming_*.csv`, `streaming_report.json` |
-| Fitur ML | `python scripts/run_features.py` | `data/processed/ml/features_sample` |
-| Regresi MLlib | `python scripts/run_ml.py` | `ml_regression_*.csv`, `models/best_regression_*` |
-| Clustering | `python scripts/run_clustering.py` | `kmeans_*.csv`, `models/kmeans_zones` |
-| Optimasi | `python scripts/run_optimization.py` | `optimization_summary.csv`, `explain_opt_*.txt` |
-| Cek serah terima / kelengkapan | `python scripts/check_silver.py` ; `python scripts/check_outputs.py --stage <tahap\|all>` | ringkasan OK/HILANG |
-| Semua | `python scripts/run_pipeline.py [--from-stage X] [--to-stage Y] [--with-streaming] [--with-optimization] [--dry-run]` | `pipeline_summary.json` |
+| Ingestion | `python scripts/run_ingestion.py` | Data bronze dan laporan ingestion |
+| Cleaning | `python scripts/run_cleaning.py` | Data silver dan laporan cleaning |
+| Batch analytics | `python scripts/run_batch.py` | Tabel analisis, visualisasi, dan data gold |
+| Streaming | `python scripts/run_streaming.py` | Hasil micro-batch dan laporan streaming |
+| Feature engineering | `python scripts/run_features.py` | Dataset fitur untuk machine learning |
+| Regresi | `python scripts/run_ml.py` | Hasil evaluasi dan model regresi |
+| Clustering | `python scripts/run_clustering.py` | Hasil pengelompokan zona |
+| Optimasi | `python scripts/run_optimization.py` | Ringkasan optimasi dan execution plan |
 
-Semua script menerima `--profile`, `--config`, `--max-files`, `--sample-fraction`. Pipeline berhenti pada tahap pertama yang gagal.
+Untuk menjalankan seluruh proses melalui satu script:
 
-### 6.3 Notebook
 ```bash
-jupyter lab --notebook-dir=notebooks      # atau: run_project.bat notebook
+python scripts/run_pipeline.py
 ```
-Jalankan **berurutan**: `01` (bronze) -> `02` (silver + analytics) -> `03` (streaming) -> `04` (MLlib). Notebook 03 dan 04 mandiri selama silver sudah ada. Setiap notebook memuat sel setup, penjelasan, dan kolom **[TULIS]** untuk interpretasi Anda. Notebook dikirim **tanpa output**; jalankan sendiri agar hasilnya berasal dari data Anda. Variabel `PROFILE` di sel pertama memilih profil.
 
-### 6.4 Streaming
+Script pipeline juga menyediakan opsi untuk menentukan tahap awal dan akhir, memilih profil, menjalankan streaming, menjalankan optimasi, atau melakukan simulasi eksekusi melalui `--dry-run`. Gunakan `--help` untuk melihat opsi yang tersedia:
+
 ```bash
-python scripts/run_streaming.py
+python scripts/run_pipeline.py --help
 ```
-Satu hari data silver dipotong menjadi `streaming.num_files` file kecil (urut waktu) lalu dimasukkan satu per satu ke `data/streaming_input/`; setiap file = 1 micro-batch (cetak top zona). Window 10 menit, watermark 15 menit, output mode `update`, sink `foreachBatch` -> Parquet, checkpoint `data/checkpoint/`. Penjelasan parameter: `docs/architecture.md`. Atur hari dengan `streaming.start_date`.
 
-### 6.5 Machine learning
+### 4. Memeriksa hasil proses
+
+Setelah pipeline dijalankan, pemeriksaan kelengkapan output dapat dilakukan menggunakan:
+
 ```bash
-python scripts/run_features.py && python scripts/run_ml.py && python scripts/run_clustering.py
+python scripts/check_silver.py
+python scripts/check_outputs.py --stage all
 ```
-Target default `base_passenger_fare` (`ml.target`; alternatif `duration_min`). Fitur hasil perjalanan dikecualikan (guard anti-leakage). Pelatihan pada sampel acak `ml.target_rows`; **laporkan ukuran sampel dan alasannya**.
 
-### 6.6 Airflow (tanpa Docker)
-Airflow **tidak didukung di Windows native**. Gunakan Linux/macOS/WSL2. Pasang di virtual environment **terpisah**:
+Untuk memeriksa tahap tertentu, ganti `all` dengan nama tahap yang didukung oleh script.
+
+## Menjalankan Notebook
+
+Notebook disediakan untuk mempelajari dan menjalankan tahapan pipeline secara lebih terperinci.
+
 ```bash
-python3.11 -m venv .venv-airflow && source .venv-airflow/bin/activate
+jupyter lab --notebook-dir=notebooks
+```
+
+Urutan notebook yang digunakan:
+
+| Notebook | Fokus |
+|---|---|
+| `01_ingest_parquet.ipynb` | Ingestion dan pembentukan data awal |
+| `02_batch_analytics.ipynb` | Cleaning dan analisis batch |
+| `03_streaming.ipynb` | Simulasi pemrosesan streaming |
+| `04_mllib.ipynb` | Feature engineering, regresi, dan clustering |
+
+Jalankan notebook sesuai urutan agar hasil dari tahap sebelumnya tersedia bagi tahap berikutnya. Notebook dikirim tanpa output eksekusi sehingga hasil yang tampil berasal dari proses yang dijalankan pada lingkungan dan dataset masing-masing.
+
+## Implementasi Streaming
+
+Pemrosesan streaming pada proyek ini menggunakan Spark Structured Streaming dengan pendekatan simulasi *file-based micro-batch*. Data dari satu hari pengamatan dibagi menjadi beberapa file berukuran lebih kecil, kemudian dimasukkan secara bertahap ke direktori `data/streaming_input/`.
+
+Setiap file diproses sebagai satu micro-batch. Analisis dilakukan untuk mengamati perubahan permintaan perjalanan berdasarkan zona dan jendela waktu. Konfigurasi utama meliputi:
+
+- Window analisis: 10 menit.
+- Watermark: 15 menit.
+- Output mode: `update`.
+- Sink: `foreachBatch` dengan penyimpanan hasil ke Parquet.
+- Checkpoint: `data/checkpoint/`.
+
+Jumlah file micro-batch dan tanggal awal simulasi dapat diatur melalui `config/config.yaml`, termasuk parameter `streaming.num_files` dan `streaming.start_date`.
+
+## Machine Learning
+
+Tahap machine learning menggunakan Spark MLlib untuk membangun model regresi dan melakukan pengelompokan zona.
+
+### Regresi
+
+Target prediksi default adalah `base_passenger_fare`, sedangkan `duration_min` tersedia sebagai alternatif sesuai konfigurasi `ml.target`. Fitur disiapkan melalui proses feature engineering. Variabel yang hanya diketahui setelah perjalanan selesai dikecualikan dari fitur prediksi untuk mengurangi risiko *data leakage*.
+
+Jumlah baris yang digunakan dalam pelatihan mengikuti parameter `ml.target_rows`. Ukuran data pelatihan dan alasan pemilihan sampel perlu dicantumkan ketika menginterpretasikan hasil model.
+
+### Clustering
+
+Algoritma K-Means digunakan untuk mengelompokkan zona berdasarkan karakteristik permintaan perjalanan. Hasil clustering disimpan dalam bentuk tabel dan model agar pola antarkelompok zona dapat dianalisis lebih lanjut.
+
+Jalankan rangkaian proses machine learning dengan:
+
+```bash
+python scripts/run_features.py
+python scripts/run_ml.py
+python scripts/run_clustering.py
+```
+
+## Orkestrasi dengan Apache Airflow
+
+Apache Airflow digunakan untuk mengatur urutan eksekusi pipeline. Lingkungan Airflow dipasang secara terpisah dari virtual environment utama proyek. Airflow tidak didukung pada Windows native; gunakan Linux, macOS, atau WSL2.
+
+Contoh instalasi pada Linux/WSL2 menggunakan Python 3.11:
+
+```bash
+python3.11 -m venv .venv-airflow
+source .venv-airflow/bin/activate
+
 export AIRFLOW_HOME="$(pwd)/airflow_home"
-AIRFLOW_VERSION=2.9.3
-PYTHON_VERSION="$(python -c 'import sys;print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+export AIRFLOW_VERSION=2.9.3
+export PYTHON_VERSION="$(python -c 'import sys; print(f"{sys.version_info.major}.{sys.version_info.minor}")')"
+
 pip install "apache-airflow==${AIRFLOW_VERSION}" \
   --constraint "https://raw.githubusercontent.com/apache/airflow/constraints-${AIRFLOW_VERSION}/constraints-${PYTHON_VERSION}.txt"
+
 export AIRFLOW__CORE__DAGS_FOLDER="$(pwd)/dags"
 export AIRFLOW__CORE__LOAD_EXAMPLES=False
 export NYC_PROJECT_DIR="$(pwd)"
-export NYC_PYTHON="$(pwd)/.venv/bin/python"     # Python yang memiliki PySpark
-# export NYC_PROFILE=dev                         # uji dengan data asli kecil
-airflow standalone                               # SQLite + SequentialExecutor; catat password admin di terminal
-# terminal lain (venv yang sama + variabel di atas):
+export NYC_PYTHON="$(pwd)/.venv/bin/python"
+
+airflow standalone
+```
+
+Setelah Airflow aktif, buka terminal lain dengan lingkungan dan variabel yang sesuai, kemudian jalankan:
+
+```bash
 airflow dags trigger nyc_mobility_intelligence
 ```
-DAG: `ingest >> cleaning >> batch_analytics >> model_training` (task terakhir menjalankan fitur -> regresi -> K-Means). Setiap task memanggil script project yang sama.
-**Keterbatasan (nyatakan di laporan):** mode `standalone` memakai SQLite dan `SequentialExecutor` (task berurutan, bukan produksi); `schedule=None` (manual). Bila Airflow tidak dapat dijalankan sama sekali, `scripts/run_pipeline.py` menjalankan dependensi yang sama, tetapi **bukan pengganti** scheduler/UI/monitoring Airflow; jelaskan hal ini secara transparan.
 
-## 7. Output
+Workflow DAG mengatur tahapan berikut:
 
-`outputs/tables/*.csv` (tabel), `outputs/figures/*.png`, `outputs/metrics/*.json` (laporan tiap tahap) dan `explain_*.txt` (execution plan), `models/` (model tersimpan), `logs/pipeline.log`.
-
-## 8. Pembagian tugas anggota (usulan awal - sesuaikan dengan kesepakatan)
-
-| Anggota | Peran | Tanggung jawab teknis | Deliverable |
-|---|---|---|---|
-| Alya Maura Raditha | Data Engineering Lead | Setup environment, ingestion, cleaning, optimasi, struktur repo | `01_ingest_parquet.ipynb`, `src/data_ingestion.py`, `src/data_cleaning.py`, `src/optimization.py`, bagian laporan 2-5 dan 9 |
-| M. Ragil Rizki Mulya | Analytics & Streaming Lead | Batch analytics (Q1-Q7, SQL, UDF), streaming | `02_batch_analytics.ipynb`, `03_streaming.ipynb`, `src/batch_analytics.py`, `src/streaming.py`, laporan 6-7 |
-| Dwi Sri Yanti Manullang | ML & Orchestration Lead | MLlib regresi, K-Means, Airflow DAG | `04_mllib.ipynb`, `src/feature_engineering.py`, `src/model_training.py`, `src/clustering.py`, `dags/pipeline_dag.py`, laporan 8 |
-| Bersama | - | Insight, rekomendasi, laporan, slide, demo | `report/`, README akhir |
-
-Bukti kontribusi: kerja pada **branch sendiri** (`feature/ingest-cleaning`, `feature/analytics-streaming`, `feature/ml-orchestration`), merge lewat Pull Request, pesan commit konsisten (`feat(ingest): ...`).
-Karena eksekusi data penuh berat, jalankan **bergiliran pada satu mesin utama** (Linux/macOS/WSL2 bila ada); pengembangan kode memakai `--profile dev` di laptop masing-masing. Bagikan silver lewat penyimpanan cloud/flash disk, **bukan** GitHub.
-
-## 9. Pengujian
-```bash
-python -m pytest -q tests      # 15 unit test (cleaning, fitur/leakage, utilitas)
+```text
+ingest
+  >> cleaning
+  >> batch_analytics
+  >> model_training
 ```
 
-## 10. Dokumentasi lain
-**`docs/panduan_anggota.md` (panduan langkah demi langkah untuk 3 anggota)** - `docs/architecture.md` (arsitektur & alasan desain) - `docs/data_dictionary.md` - `docs/troubleshooting.md` - `docs/ai_usage.md` (**wajib dilengkapi kelompok**).
+Task `model_training` menjalankan rangkaian feature engineering, regresi, dan K-Means. Konfigurasi `standalone` menggunakan SQLite dan `SequentialExecutor`, sehingga eksekusi task dilakukan secara berurutan dan ditujukan untuk kebutuhan pengembangan atau demonstrasi, bukan konfigurasi produksi. DAG dijalankan secara manual karena `schedule=None`.
+
+Jika Airflow tidak digunakan, pipeline tetap dapat dijalankan melalui `scripts/run_pipeline.py`. Namun, eksekusi melalui script tersebut tidak menyediakan fungsi scheduler, UI, dan monitoring seperti Airflow.
+
+## Output Proyek
+
+Hasil pemrosesan disimpan pada direktori berikut:
+
+| Direktori | Isi |
+|---|---|
+| `outputs/tables/` | Tabel hasil analisis dan pemrosesan |
+| `outputs/figures/` | Grafik dan visualisasi |
+| `outputs/metrics/` | Laporan metrik dalam format JSON |
+| `models/` | Model machine learning yang telah dilatih |
+| `logs/` | Catatan proses pipeline |
+| `data/processed/` | Data hasil ingestion, cleaning, dan transformasi |
+
+Beberapa output juga mencakup laporan kualitas data, ringkasan pipeline, hasil streaming, serta *execution plan* Spark. Nama dan ketersediaan file mengikuti tahap yang berhasil dijalankan.
+
+## Pembagian Tugas Tim
+
+Pembagian tanggung jawab pengembangan proyek adalah sebagai berikut:
+
+| Anggota | Peran | Tanggung jawab |
+|---|---|---|
+| Alya Maura Raditha | Data Engineering Lead | Persiapan lingkungan, ingestion, cleaning, optimasi, dan struktur repository |
+| M. Ragil Rizki Mulya | Analytics & Streaming Lead | Batch analytics, Spark SQL, UDF, dan Structured Streaming |
+| Dwi Sri Yanti Manullang | ML & Orchestration Lead | Feature engineering, regresi MLlib, K-Means, dan Airflow DAG |
+| Seluruh anggota | Kolaborasi | Integrasi, evaluasi hasil, interpretasi insight, laporan, presentasi, dan demonstrasi |
+
+Pengembangan dilakukan melalui branch masing-masing agar perubahan dapat dikelola dan diintegrasikan secara terstruktur. Perubahan dari setiap branch digabungkan ke branch utama melalui Pull Request. Dataset berukuran besar dan hasil pemrosesan yang tidak diperlukan untuk source code tidak disimpan di repository GitHub.
+
+## Pengujian
+
+Pengujian dilakukan untuk memastikan komponen program dan alur pemrosesan dapat dijalankan sesuai fungsinya. Pengujian unit tersedia pada direktori `tests/` dan dapat dijalankan menggunakan:
+
+```bash
+python -m pytest -q tests
+```
+
+Data sintetis pada `data/sample/synthetic/` digunakan untuk menguji mekanisme pipeline, seperti transformasi data, proses join, window streaming, dan alur machine learning. Data sintetis bukan pengganti dataset FHVHV asli.
+
+Hasil pengujian menggunakan data sintetis maupun hasil eksekusi pada sebagian data perlu dibedakan dari hasil pemrosesan enam bulan dataset asli. Angka, grafik, metrik model, dan insight yang digunakan sebagai hasil analisis harus berasal dari eksekusi pada dataset yang digunakan dalam penelitian proyek.
+
+## Dokumentasi
+
+Dokumentasi pendukung tersedia pada direktori `docs/`:
+
+| File | Isi |
+|---|---|
+| `architecture.md` | Arsitektur pipeline dan penjelasan desain |
+| `data_dictionary.md` | Keterangan kolom dan struktur data |
+| `troubleshooting.md` | Panduan penanganan kendala teknis |
+| `ai_usage.md` | Dokumentasi penggunaan AI dalam pengembangan proyek |
+
+Dokumen laporan dan materi presentasi disimpan pada direktori `report/`.
+
+---
+
+**NYC Mobility Intelligence**  
+Proyek Akhir Pemrograman untuk Big Data (SD-3339C)
