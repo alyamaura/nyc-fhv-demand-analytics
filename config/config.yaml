@@ -94,7 +94,7 @@ batch:
   distance_buckets: [0, 1, 2, 3, 5, 8, 12, 20, 1000]
 
 streaming:
-  start_date: null                 # null = hari pertama yang tersedia pada data silver
+  start_date: "2026-03-18"                 # null = hari pertama yang tersedia pada data silver
   num_days: 1
   num_files: 6                     # jumlah file kecil (= minimal 3 micro-batch)
   window_duration: "10 minutes"
