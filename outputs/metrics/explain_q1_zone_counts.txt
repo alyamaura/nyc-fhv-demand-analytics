@@ -1,0 +1,195 @@
+== Physical Plan ==
+AdaptiveSparkPlan (28)
++- TakeOrderedAndProject (27)
+   +- InMemoryTableScan (1)
+         +- InMemoryRelation (2)
+               +- AdaptiveSparkPlan (26)
+                  +- == Final Plan ==
+                     * HashAggregate (16)
+                     +- ShuffleQueryStage (15), Statistics(sizeInBytes=1196.0 KiB, rowCount=1.04E+4)
+                        +- Exchange (14)
+                           +- * HashAggregate (13)
+                              +- * Project (12)
+                                 +- * BroadcastHashJoin LeftOuter BuildRight (11)
+                                    :- * Project (5)
+                                    :  +- * ColumnarToRow (4)
+                                    :     +- Scan parquet  (3)
+                                    +- BroadcastQueryStage (10), Statistics(sizeInBytes=1026.1 KiB, rowCount=265)
+                                       +- BroadcastExchange (9)
+                                          +- * Project (8)
+                                             +- * Filter (7)
+                                                +- Scan csv  (6)
+                  +- == Initial Plan ==
+                     HashAggregate (25)
+                     +- Exchange (24)
+                        +- HashAggregate (23)
+                           +- Project (22)
+                              +- BroadcastHashJoin LeftOuter BuildRight (21)
+                                 :- Project (17)
+                                 :  +- Scan parquet  (3)
+                                 +- BroadcastExchange (20)
+                                    +- Project (19)
+                                       +- Filter (18)
+                                          +- Scan csv  (6)
+
+
+(1) InMemoryTableScan
+Output [7]: [pu_loc#3722, Zone#3788, Borough#3787, trips#3898L, avg_fare#3900, avg_miles#3902, avg_duration_min#3904]
+Arguments: [pu_loc#3722, Zone#3788, Borough#3787, trips#3898L, avg_fare#3900, avg_miles#3902, avg_duration_min#3904]
+
+(2) InMemoryRelation
+Arguments: [pu_loc#3722, Zone#3788, Borough#3787, trips#3898L, avg_fare#3900, avg_miles#3902, avg_duration_min#3904], CachedRDDBuilder(org.apache.spark.sql.execution.columnar.DefaultCachedBatchSerializer@2ed8a2ee,StorageLevel(disk, memory, deserialized, 1 replicas),AdaptiveSparkPlan isFinalPlan=true
++- == Final Plan ==
+   *(3) HashAggregate(keys=[pu_loc#3, Zone#61, Borough#60], functions=[count(1), avg(fare#6), avg(trip_miles#5), avg(duration_min#12)], output=[pu_loc#3, Zone#61, Borough#60, trips#179L, avg_fare#181, avg_miles#183, avg_duration_min#185])
+   +- ShuffleQueryStage 1
+      +- Exchange hashpartitioning(pu_loc#3, Zone#61, Borough#60, 48), ENSURE_REQUIREMENTS, [plan_id=182]
+         +- *(2) HashAggregate(keys=[pu_loc#3, Zone#61, Borough#60], functions=[partial_count(1), partial_avg(fare#6), partial_avg(trip_miles#5), partial_avg(duration_min#12)], output=[pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L])
+            +- *(2) Project [pu_loc#3, trip_miles#5, fare#6, duration_min#12, Borough#60, Zone#61]
+               +- *(2) BroadcastHashJoin [pu_loc#3], [LocationID#67], LeftOuter, BuildRight, false
+                  :- *(2) Project [pu_loc#3, trip_miles#5, fare#6, duration_min#12]
+                  :  +- *(2) ColumnarToRow
+                  :     +- FileScan parquet [pu_loc#3,trip_miles#5,fare#6,duration_min#12,year#19,month#20] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/C:/proyek/nyc-fhv-demand-analytics/data/processed/silver/fhvhv_c..., PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pu_loc:int,trip_miles:double,fare:double,duration_min:double>
+                  +- BroadcastQueryStage 0
+                     +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=128]
+                        +- *(1) Project [cast(LocationID#59 as int) AS LocationID#67, Borough#60, Zone#61]
+                           +- *(1) Filter (isnotnull(LocationID#59) AND isnotnull(cast(LocationID#59 as int)))
+                              +- FileScan csv [LocationID#59,Borough#60,Zone#61] Batched: false, DataFilters: [isnotnull(LocationID#59), isnotnull(cast(LocationID#59 as int))], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/C:/proyek/nyc-fhv-demand-analytics/data/raw/taxi_zone_lookup.csv], PartitionFilters: [], PushedFilters: [IsNotNull(LocationID)], ReadSchema: struct<LocationID:string,Borough:string,Zone:string>
++- == Initial Plan ==
+   HashAggregate(keys=[pu_loc#3, Zone#61, Borough#60], functions=[count(1), avg(fare#6), avg(trip_miles#5), avg(duration_min#12)], output=[pu_loc#3, Zone#61, Borough#60, trips#179L, avg_fare#181, avg_miles#183, avg_duration_min#185])
+   +- Exchange hashpartitioning(pu_loc#3, Zone#61, Borough#60, 48), ENSURE_REQUIREMENTS, [plan_id=96]
+      +- HashAggregate(keys=[pu_loc#3, Zone#61, Borough#60], functions=[partial_count(1), partial_avg(fare#6), partial_avg(trip_miles#5), partial_avg(duration_min#12)], output=[pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L])
+         +- Project [pu_loc#3, trip_miles#5, fare#6, duration_min#12, Borough#60, Zone#61]
+            +- BroadcastHashJoin [pu_loc#3], [LocationID#67], LeftOuter, BuildRight, false
+               :- Project [pu_loc#3, trip_miles#5, fare#6, duration_min#12]
+               :  +- FileScan parquet [pu_loc#3,trip_miles#5,fare#6,duration_min#12,year#19,month#20] Batched: true, DataFilters: [], Format: Parquet, Location: InMemoryFileIndex(1 paths)[file:/C:/proyek/nyc-fhv-demand-analytics/data/processed/silver/fhvhv_c..., PartitionFilters: [], PushedFilters: [], ReadSchema: struct<pu_loc:int,trip_miles:double,fare:double,duration_min:double>
+               +- BroadcastExchange HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=91]
+                  +- Project [cast(LocationID#59 as int) AS LocationID#67, Borough#60, Zone#61]
+                     +- Filter (isnotnull(LocationID#59) AND isnotnull(cast(LocationID#59 as int)))
+                        +- FileScan csv [LocationID#59,Borough#60,Zone#61] Batched: false, DataFilters: [isnotnull(LocationID#59), isnotnull(cast(LocationID#59 as int))], Format: CSV, Location: InMemoryFileIndex(1 paths)[file:/C:/proyek/nyc-fhv-demand-analytics/data/raw/taxi_zone_lookup.csv], PartitionFilters: [], PushedFilters: [IsNotNull(LocationID)], ReadSchema: struct<LocationID:string,Borough:string,Zone:string>
+,None)
+
+(3) Scan parquet 
+Output [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, year#19, month#20]
+Batched: true
+Location: InMemoryFileIndex [file:/C:/proyek/nyc-fhv-demand-analytics/data/processed/silver/fhvhv_clean]
+ReadSchema: struct<pu_loc:int,trip_miles:double,fare:double,duration_min:double>
+
+(4) ColumnarToRow [codegen id : 2]
+Input [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, year#19, month#20]
+
+(5) Project [codegen id : 2]
+Output [4]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12]
+Input [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, year#19, month#20]
+
+(6) Scan csv 
+Output [3]: [LocationID#59, Borough#60, Zone#61]
+Batched: false
+Location: InMemoryFileIndex [file:/C:/proyek/nyc-fhv-demand-analytics/data/raw/taxi_zone_lookup.csv]
+PushedFilters: [IsNotNull(LocationID)]
+ReadSchema: struct<LocationID:string,Borough:string,Zone:string>
+
+(7) Filter [codegen id : 1]
+Input [3]: [LocationID#59, Borough#60, Zone#61]
+Condition : (isnotnull(LocationID#59) AND isnotnull(cast(LocationID#59 as int)))
+
+(8) Project [codegen id : 1]
+Output [3]: [cast(LocationID#59 as int) AS LocationID#67, Borough#60, Zone#61]
+Input [3]: [LocationID#59, Borough#60, Zone#61]
+
+(9) BroadcastExchange
+Input [3]: [LocationID#67, Borough#60, Zone#61]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=128]
+
+(10) BroadcastQueryStage
+Output [3]: [LocationID#67, Borough#60, Zone#61]
+Arguments: 0
+
+(11) BroadcastHashJoin [codegen id : 2]
+Left keys [1]: [pu_loc#3]
+Right keys [1]: [LocationID#67]
+Join type: LeftOuter
+Join condition: None
+
+(12) Project [codegen id : 2]
+Output [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, Borough#60, Zone#61]
+Input [7]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, LocationID#67, Borough#60, Zone#61]
+
+(13) HashAggregate [codegen id : 2]
+Input [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, Borough#60, Zone#61]
+Keys [3]: [pu_loc#3, Zone#61, Borough#60]
+Functions [4]: [partial_count(1), partial_avg(fare#6), partial_avg(trip_miles#5), partial_avg(duration_min#12)]
+Aggregate Attributes [7]: [count#193L, sum#194, count#195L, sum#196, count#197L, sum#198, count#199L]
+Results [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+
+(14) Exchange
+Input [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+Arguments: hashpartitioning(pu_loc#3, Zone#61, Borough#60, 48), ENSURE_REQUIREMENTS, [plan_id=182]
+
+(15) ShuffleQueryStage
+Output [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+Arguments: 1
+
+(16) HashAggregate [codegen id : 3]
+Input [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+Keys [3]: [pu_loc#3, Zone#61, Borough#60]
+Functions [4]: [count(1), avg(fare#6), avg(trip_miles#5), avg(duration_min#12)]
+Aggregate Attributes [4]: [count(1)#178L, avg(fare#6)#180, avg(trip_miles#5)#182, avg(duration_min#12)#184]
+Results [7]: [pu_loc#3, Zone#61, Borough#60, count(1)#178L AS trips#179L, round(avg(fare#6)#180, 2) AS avg_fare#181, round(avg(trip_miles#5)#182, 2) AS avg_miles#183, round(avg(duration_min#12)#184, 2) AS avg_duration_min#185]
+
+(17) Project
+Output [4]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12]
+Input [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, year#19, month#20]
+
+(18) Filter
+Input [3]: [LocationID#59, Borough#60, Zone#61]
+Condition : (isnotnull(LocationID#59) AND isnotnull(cast(LocationID#59 as int)))
+
+(19) Project
+Output [3]: [cast(LocationID#59 as int) AS LocationID#67, Borough#60, Zone#61]
+Input [3]: [LocationID#59, Borough#60, Zone#61]
+
+(20) BroadcastExchange
+Input [3]: [LocationID#67, Borough#60, Zone#61]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=91]
+
+(21) BroadcastHashJoin
+Left keys [1]: [pu_loc#3]
+Right keys [1]: [LocationID#67]
+Join type: LeftOuter
+Join condition: None
+
+(22) Project
+Output [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, Borough#60, Zone#61]
+Input [7]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, LocationID#67, Borough#60, Zone#61]
+
+(23) HashAggregate
+Input [6]: [pu_loc#3, trip_miles#5, fare#6, duration_min#12, Borough#60, Zone#61]
+Keys [3]: [pu_loc#3, Zone#61, Borough#60]
+Functions [4]: [partial_count(1), partial_avg(fare#6), partial_avg(trip_miles#5), partial_avg(duration_min#12)]
+Aggregate Attributes [7]: [count#193L, sum#194, count#195L, sum#196, count#197L, sum#198, count#199L]
+Results [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+
+(24) Exchange
+Input [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+Arguments: hashpartitioning(pu_loc#3, Zone#61, Borough#60, 48), ENSURE_REQUIREMENTS, [plan_id=96]
+
+(25) HashAggregate
+Input [10]: [pu_loc#3, Zone#61, Borough#60, count#200L, sum#201, count#202L, sum#203, count#204L, sum#205, count#206L]
+Keys [3]: [pu_loc#3, Zone#61, Borough#60]
+Functions [4]: [count(1), avg(fare#6), avg(trip_miles#5), avg(duration_min#12)]
+Aggregate Attributes [4]: [count(1)#178L, avg(fare#6)#180, avg(trip_miles#5)#182, avg(duration_min#12)#184]
+Results [7]: [pu_loc#3, Zone#61, Borough#60, count(1)#178L AS trips#179L, round(avg(fare#6)#180, 2) AS avg_fare#181, round(avg(trip_miles#5)#182, 2) AS avg_miles#183, round(avg(duration_min#12)#184, 2) AS avg_duration_min#185]
+
+(26) AdaptiveSparkPlan
+Output [7]: [pu_loc#3, Zone#61, Borough#60, trips#179L, avg_fare#181, avg_miles#183, avg_duration_min#185]
+Arguments: isFinalPlan=true
+
+(27) TakeOrderedAndProject
+Input [7]: [pu_loc#3722, Zone#3788, Borough#3787, trips#3898L, avg_fare#3900, avg_miles#3902, avg_duration_min#3904]
+Arguments: 20, [trips#3898L DESC NULLS LAST], [pu_loc#3722, Zone#3788, Borough#3787, trips#3898L, avg_fare#3900, avg_miles#3902, avg_duration_min#3904]
+
+(28) AdaptiveSparkPlan
+Output [7]: [pu_loc#3722, Zone#3788, Borough#3787, trips#3898L, avg_fare#3900, avg_miles#3902, avg_duration_min#3904]
+Arguments: isFinalPlan=false
+
+

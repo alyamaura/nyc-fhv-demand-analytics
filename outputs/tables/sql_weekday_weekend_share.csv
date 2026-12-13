@@ -1,0 +1,3 @@
+is_weekend,trips,pct_trips,avg_fare,avg_miles
+False,87390611,69.06,28.12,4.79
+True,39157324,30.94,25.96,4.86
