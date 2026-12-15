@@ -1,0 +1,128 @@
+== Physical Plan ==
+AdaptiveSparkPlan (22)
++- Sort (21)
+   +- Exchange (20)
+      +- Filter (19)
+         +- Window (18)
+            +- WindowGroupLimit (17)
+               +- Sort (16)
+                  +- Exchange (15)
+                     +- WindowGroupLimit (14)
+                        +- Sort (13)
+                           +- HashAggregate (12)
+                              +- Exchange (11)
+                                 +- HashAggregate (10)
+                                    +- Project (9)
+                                       +- BroadcastHashJoin Inner BuildRight (8)
+                                          :- Project (3)
+                                          :  +- Filter (2)
+                                          :     +- Scan parquet  (1)
+                                          +- BroadcastExchange (7)
+                                             +- Project (6)
+                                                +- Filter (5)
+                                                   +- Scan csv  (4)
+
+
+(1) Scan parquet 
+Output [3]: [pu_loc#3722, year#3738, month#3739]
+Batched: true
+Location: InMemoryFileIndex [file:/C:/proyek/nyc-fhv-demand-analytics/data/processed/silver/fhvhv_clean]
+PushedFilters: [IsNotNull(pu_loc)]
+ReadSchema: struct<pu_loc:int>
+
+(2) Filter
+Input [3]: [pu_loc#3722, year#3738, month#3739]
+Condition : isnotnull(pu_loc#3722)
+
+(3) Project
+Output [1]: [pu_loc#3722]
+Input [3]: [pu_loc#3722, year#3738, month#3739]
+
+(4) Scan csv 
+Output [3]: [LocationID#3778, Borough#3779, Zone#3780]
+Batched: false
+Location: InMemoryFileIndex [file:/C:/proyek/nyc-fhv-demand-analytics/data/raw/taxi_zone_lookup.csv]
+PushedFilters: [IsNotNull(LocationID)]
+ReadSchema: struct<LocationID:string,Borough:string,Zone:string>
+
+(5) Filter
+Input [3]: [LocationID#3778, Borough#3779, Zone#3780]
+Condition : (isnotnull(LocationID#3778) AND isnotnull(cast(LocationID#3778 as int)))
+
+(6) Project
+Output [3]: [cast(LocationID#3778 as int) AS LocationID#3786, Borough#3779, Zone#3780]
+Input [3]: [LocationID#3778, Borough#3779, Zone#3780]
+
+(7) BroadcastExchange
+Input [3]: [LocationID#3786, Borough#3779, Zone#3780]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=4280]
+
+(8) BroadcastHashJoin
+Left keys [1]: [pu_loc#3722]
+Right keys [1]: [LocationID#3786]
+Join type: Inner
+Join condition: None
+
+(9) Project
+Output [2]: [Borough#3779, Zone#3780]
+Input [4]: [pu_loc#3722, LocationID#3786, Borough#3779, Zone#3780]
+
+(10) HashAggregate
+Input [2]: [Borough#3779, Zone#3780]
+Keys [2]: [Borough#3779, Zone#3780]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#7233L]
+Results [3]: [Borough#3779, Zone#3780, count#7234L]
+
+(11) Exchange
+Input [3]: [Borough#3779, Zone#3780, count#7234L]
+Arguments: hashpartitioning(Borough#3779, Zone#3780, 48), ENSURE_REQUIREMENTS, [plan_id=4285]
+
+(12) HashAggregate
+Input [3]: [Borough#3779, Zone#3780, count#7234L]
+Keys [2]: [Borough#3779, Zone#3780]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#7197L]
+Results [3]: [Borough#3779, Zone#3780, count(1)#7197L AS trips#7195L]
+
+(13) Sort
+Input [3]: [Borough#3779, Zone#3780, trips#7195L]
+Arguments: [Borough#3779 ASC NULLS FIRST, trips#7195L DESC NULLS LAST], false, 0
+
+(14) WindowGroupLimit
+Input [3]: [Borough#3779, Zone#3780, trips#7195L]
+Arguments: [Borough#3779], [trips#7195L DESC NULLS LAST], rank(trips#7195L), 3, Partial
+
+(15) Exchange
+Input [3]: [Borough#3779, Zone#3780, trips#7195L]
+Arguments: hashpartitioning(Borough#3779, 48), ENSURE_REQUIREMENTS, [plan_id=4291]
+
+(16) Sort
+Input [3]: [Borough#3779, Zone#3780, trips#7195L]
+Arguments: [Borough#3779 ASC NULLS FIRST, trips#7195L DESC NULLS LAST], false, 0
+
+(17) WindowGroupLimit
+Input [3]: [Borough#3779, Zone#3780, trips#7195L]
+Arguments: [Borough#3779], [trips#7195L DESC NULLS LAST], rank(trips#7195L), 3, Final
+
+(18) Window
+Input [3]: [Borough#3779, Zone#3780, trips#7195L]
+Arguments: [rank(trips#7195L) windowspecdefinition(Borough#3779, trips#7195L DESC NULLS LAST, specifiedwindowframe(RowFrame, unboundedpreceding$(), currentrow$())) AS rank_in_borough#7196], [Borough#3779], [trips#7195L DESC NULLS LAST]
+
+(19) Filter
+Input [4]: [Borough#3779, Zone#3780, trips#7195L, rank_in_borough#7196]
+Condition : (rank_in_borough#7196 <= 3)
+
+(20) Exchange
+Input [4]: [Borough#3779, Zone#3780, trips#7195L, rank_in_borough#7196]
+Arguments: rangepartitioning(Borough#3779 ASC NULLS FIRST, rank_in_borough#7196 ASC NULLS FIRST, 48), ENSURE_REQUIREMENTS, [plan_id=4297]
+
+(21) Sort
+Input [4]: [Borough#3779, Zone#3780, trips#7195L, rank_in_borough#7196]
+Arguments: [Borough#3779 ASC NULLS FIRST, rank_in_borough#7196 ASC NULLS FIRST], true, 0
+
+(22) AdaptiveSparkPlan
+Output [4]: [Borough#3779, Zone#3780, trips#7195L, rank_in_borough#7196]
+Arguments: isFinalPlan=false
+
+

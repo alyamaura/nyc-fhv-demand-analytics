@@ -1,0 +1,18 @@
+pu_loc,Zone,Borough,trips,avg_fare,avg_miles,avg_duration_min,rank_in_borough
+168,Mott Haven/Port Morris,Bronx,867713,20.63,4.23,17.18,1
+247,West Concourse,Bronx,684863,20.79,3.96,16.13,2
+254,Williamsbridge/Olinville,Bronx,671241,19.18,4.16,15.72,3
+61,Crown Heights North,Brooklyn,1653969,21.87,3.54,18.65,1
+76,East New York,Brooklyn,1514048,18.81,3.6,16.28,2
+37,Bushwick South,Brooklyn,1425901,23.42,3.87,19.48,3
+1,Newark Airport,EWR,6,24.21,12.8,32.46,1
+79,East Village,Manhattan,1427756,29.07,4.45,19.89,1
+161,Midtown Center,Manhattan,1399094,44.52,5.55,24.42,2
+230,Times Sq/Theatre District,Manhattan,1392766,45.82,6.48,25.53,3
+265,Outside of NYC,N/A,6519,26.45,5.91,18.02,1
+138,LaGuardia Airport,Queens,2400748,62.0,11.61,35.65,1
+132,JFK Airport,Queens,1966770,78.6,17.83,45.33,2
+7,Astoria,Queens,1249252,21.2,4.18,17.23,3
+206,Saint George/New Brighton,Staten Island,286629,19.6,3.98,14.56,1
+23,Bloomfield/Emerson Hill,Staten Island,210223,23.45,5.55,16.04,2
+221,Stapleton,Staten Island,192508,19.82,4.24,14.52,3
