@@ -67,45 +67,66 @@ Teknik: DataFrame API, Spark SQL, join (broadcast), pivot, Window Function, UDF 
 
 {{figure:q1_top_zones}}
 
-**[TULIS: interpretasi Q1.]**
+LaGuardia Airport (2.400.748 perjalanan) dan JFK Airport (1.966.770) menempati dua peringkat tertinggi dari 262 zona dengan perjalanan. Alokasi pengemudi di kawasan bandara dapat diprioritaskan, dengan tetap mempertimbangkan ketersediaan pengemudi dan waktu tunggu.
 
 ## 6.2 Q2 - Pola jam x hari
 {{figure:q2_hour_dow_heatmap}}
 
-**[TULIS: interpretasi Q2.]**
+Kombinasi hari dan jam dengan jumlah perjalanan kumulatif tertinggi adalah Sabtu pukul 19.00 (1.293.053 perjalanan). Pola ini mendukung penyesuaian kapasitas layanan menurut hari dan jam. Waktu mengikuti konfigurasi pipeline (UTC), bukan jam lokal NYC.
 
 ## 6.3 Q3 - Perbandingan provider
 {{table:q3_provider_comparison}}
 
 {{figure:q3_provider_hourly}}
 
-**[TULIS: interpretasi Q3.]**
+Uber mencatat 91.205.468 perjalanan (72,07%), sedangkan Lyft 35.342.467 (27,93%). Rata-rata tarif masing-masing adalah USD 28,04 dan USD 25,92. Perbedaan ini bersifat deskriptif dan tidak membuktikan perbedaan harga untuk perjalanan yang setara.
 
 ## 6.4 Q4 - Distribusi durasi dan jarak per borough
 {{table:q4_distribution_by_borough}}
+
+Di antara lima borough utama, Manhattan memiliki durasi rata-rata tertinggi (21,19 menit), sedangkan Queens memiliki jarak rata-rata tertinggi (5,93 mil) dan persentil ke-95 durasi sebesar 53,10 menit. Estimasi waktu dan kapasitas layanan perlu mempertimbangkan variasi antarwilayah.
 
 ## 6.5 Q5 - Hubungan jarak dan tarif
 {{table:q5_distance_fare_stats}}
 
 {{table:q5b_fare_by_distance_bucket}}
 
+Korelasi jarak-tarif sebesar 0,8565 dan durasi-tarif sebesar 0,8161 menunjukkan hubungan positif kuat. Kemiringan regresi sederhana sebesar USD 3,87 per mil menggambarkan asosiasi, bukan tarif marginal resmi atau hubungan sebab-akibat.
+
 ## 6.6 Q6 - Weekday vs weekend
 {{figure:q6_weekday_weekend}}
 
+Hari kerja mencatat 87.390.611 perjalanan selama 129 hari, sedangkan akhir pekan 39.157.324 selama 52 hari. Rata-rata harian akhir pekan (753.025) sekitar 11,2% lebih tinggi daripada hari kerja (677.447). Jam puncak masing-masing adalah 18.00 dan 08.00 (UTC).
+
 ## 6.7 Q7 - Lonjakan permintaan (Window Function)
 {{table:q7_zone_demand_spikes}}
+
+Lonjakan didefinisikan sebagai z-score minimal 2 dan minimal 30 perjalanan per slot zona-tanggal-jam. Crotona Park pada 27 Mei pukul 11.00 mencatat 67 perjalanan dibandingkan rata-rata 4,11, dengan z-score 19,04. Penyebab lonjakan tidak dapat dipastikan tanpa data eksternal.
 
 Tren harian dan rata-rata bergerak 7 hari:
 
 {{figure:q8_daily_trend}}
 
+Puncak harian terjadi pada 7 Februari 2026 dengan 951.499 perjalanan. Rata-rata bergerak tujuh hari membantu memperhalus fluktuasi harian untuk perencanaan kapasitas.
+
 ## 6.8 Spark SQL
 {{table:sql_top3_zones_per_borough}}
+
+Spark SQL menghasilkan peringkat zona per borough yang konsisten dengan Q1, misalnya LaGuardia Airport di Queens (2.400.748) dan Crown Heights North di Brooklyn (1.653.969). Execution plan Q1 menunjukkan BroadcastHashJoin dan HashAggregate; Q7 menunjukkan Exchange, Sort, dan Window; SQL menunjukkan WindowGroupLimit dan Window. Bukti tersedia pada `outputs/metrics/explain_*.txt`.
 
 ## 6.9 UDF vs built-in
 Waktu (detik): Python UDF {{metric:batch_report.udf_benchmark.seconds.python_udf}}; Pandas UDF {{metric:batch_report.udf_benchmark.seconds.pandas_udf}}; built-in `when` {{metric:batch_report.udf_benchmark.seconds.builtin_when}}. Hasil identik: {{metric:batch_report.udf_benchmark.results_identical}}.
 
-**[TULIS: interpretasi Q4-Q7, SQL, dan UDF; rujuk `outputs/metrics/explain_*.txt` untuk execution plan.]**
+Angka otomatis di atas berasal dari satu eksekusi tersimpan (1.999.709 baris). Tiga pengukuran terdokumentasi secara terpisah adalah sebagai berikut (detik):
+
+| Percobaan | Python UDF | Pandas UDF | Built-in when |
+|---|---:|---:|---:|
+| 1 | 22,658 | 22,658 | 0,336 |
+| 2 | 21,951 | 22,550 | 0,380 |
+| 3 | 22,018 | 24,350 | 0,330 |
+| Rata-rata | 22,209 | 23,186 | 0,349 |
+
+Berdasarkan rata-rata sebelum pembulatan, built-in sekitar 63,70 kali lebih cepat daripada Python UDF dan 66,50 kali daripada Pandas UDF. Fungsi bawaan menghindari overhead pemrosesan Python; Pandas UDF tidak memberikan percepatan pada pengujian ini. Perbandingan tiga percobaan mengasumsikan konfigurasi dan beban kerja yang sama; tangkapan layar tidak menampilkan konfigurasi tersebut.
 
 # 7. Streaming Analytics
 Konfigurasi: window {{metric:streaming_report.config.window}}, watermark {{metric:streaming_report.config.watermark}}, output mode {{metric:streaming_report.config.output_mode}}, sink {{metric:streaming_report.config.sink}}.
@@ -117,7 +138,11 @@ Micro-batch berisi data: {{metric:streaming_report.n_micro_batches}} (>= 3: {{me
 
 {{figure:streaming_provider_windows}}
 
-**[TULIS: alasan pemilihan window/watermark/output mode, interpretasi spike dan zona dengan permintaan meningkat; sertakan tangkapan layar output 3 micro-batch.]**
+Simulasi menggunakan data historis Rabu, 18 Maret 2026, untuk merepresentasikan hari kerja biasa, bukan hari libur awal tahun. Enam file berisi total 722.314 perjalanan dimasukkan bertahap (satu file per trigger). Window 10 menit memberikan granularitas pemantauan permintaan, sedangkan watermark 15 menit membatasi state dan toleransi keterlambatan berdasarkan event time. Mode `update` mengeluarkan agregat yang berubah; `foreachBatch` menyimpan hasil ke Parquet dan menampilkan ringkasan konsol. Checkpoint mendukung pemulihan progres.
+
+Enam micro-batch berisi data (0, 2, 4, 6, 8, 10) memenuhi target minimal tiga; batch kosong memajukan watermark. LaGuardia Airport berada di posisi teratas pada lima batch, sedangkan East New York memimpin batch 2 (1.404 perjalanan pada window yang diperbarui). Windsor Terrace pada pukul 08.00 mencatat 31 perjalanan dibanding rata-rata 7,93 (z-score 5,20). Lincoln Square East pada pukul 22.40 meningkat dari 31 menjadi 66 perjalanan (112,9%). Temuan ini mendukung pemantauan alokasi pengemudi secara dinamis, tetapi hanya menggambarkan simulasi satu hari, bukan streaming langsung dari layanan produksi.
+
+![Bukti micro-batch 0, 2, 4, 6, dan 8 pada profil default](bukti/streaming_microbatch.png){ width=75% }
 
 # 8. Machine Learning (MLlib)
 ## 8.1 Regresi

@@ -1,0 +1,18 @@
+Borough,Zone,trips,rank_in_borough
+Bronx,Mott Haven/Port Morris,867713,1
+Bronx,West Concourse,684863,2
+Bronx,Williamsbridge/Olinville,671241,3
+Brooklyn,Crown Heights North,1653969,1
+Brooklyn,East New York,1514048,2
+Brooklyn,Bushwick South,1425901,3
+EWR,Newark Airport,6,1
+Manhattan,East Village,1427756,1
+Manhattan,Midtown Center,1399094,2
+Manhattan,Times Sq/Theatre District,1392766,3
+N/A,Outside of NYC,6519,1
+Queens,LaGuardia Airport,2400748,1
+Queens,JFK Airport,1966770,2
+Queens,Astoria,1249252,3
+Staten Island,Saint George/New Brighton,286629,1
+Staten Island,Bloomfield/Emerson Hill,210223,2
+Staten Island,Stapleton,192508,3

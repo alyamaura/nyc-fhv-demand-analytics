@@ -1,0 +1,3 @@
+provider,trips,avg_miles,avg_duration_min,avg_fare,fare_per_mile,avg_driver_pay
+Uber,91205468,4.904,19.845,28.041,5.718,21.478
+Lyft,35342467,4.572,19.043,25.924,5.67,19.79

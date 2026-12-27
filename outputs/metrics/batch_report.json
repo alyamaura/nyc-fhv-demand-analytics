@@ -1,0 +1,73 @@
+{
+  "rows_silver": 126547935,
+  "timings_sec": {
+    "count_silver": 0.545,
+    "zone_counts_all": 0.23,
+    "q1_top_pickup_zones": 0.213,
+    "q1b_top3_zones_per_borough": 0.321,
+    "q2_hour_by_dow_pivot": 1.555,
+    "q3_provider_comparison": 4.111,
+    "q3b_provider_hourly": 2.217,
+    "q4_distribution_by_borough": 134.861,
+    "q5_distance_fare_stats": 2.004,
+    "q5b_fare_by_distance_bucket": 4.519,
+    "q6_weekday_weekend_hourly": 2.335,
+    "q7_zone_demand_spikes": 2.983,
+    "q8_daily_trend_ma7": 0.938
+  },
+  "tables_saved": [
+    "zone_counts_all",
+    "q1_top_pickup_zones",
+    "q1b_top3_zones_per_borough",
+    "q2_hour_by_dow_pivot",
+    "q3_provider_comparison",
+    "q3b_provider_hourly",
+    "q4_distribution_by_borough",
+    "q5_distance_fare_stats",
+    "q5b_fare_by_distance_bucket",
+    "q6_weekday_weekend_hourly",
+    "q7_zone_demand_spikes",
+    "q8_daily_trend_ma7",
+    "sql_top3_zones_per_borough",
+    "sql_weekday_weekend_share",
+    "udf_benchmark"
+  ],
+  "figures": [
+    "q1_top_zones.png",
+    "q2_hour_dow_heatmap.png",
+    "q3_provider_hourly.png",
+    "q6_weekday_weekend.png",
+    "q8_daily_trend.png",
+    "q4_duration_by_borough.png",
+    "q5_fare_by_distance.png"
+  ],
+  "udf_benchmark": {
+    "rows_benchmarked": 1999709,
+    "sample_fraction": 0.015804,
+    "seconds": {
+      "python_udf": 22.089,
+      "pandas_udf": 23.012,
+      "builtin_when": 0.343
+    },
+    "results_identical": true,
+    "fastest": "builtin_when",
+    "speedup_vs_python_udf": {
+      "python_udf": 1.0,
+      "pandas_udf": 0.96,
+      "builtin_when": 64.4
+    },
+    "note": "Pengukuran sekali jalan pada sampel; ulangi beberapa kali untuk laporan."
+  },
+  "q5_stats": {
+    "corr_miles_fare": 0.8564543199567549,
+    "corr_duration_fare": 0.816054968741555,
+    "slope_fare_per_mile": 3.868202058094587,
+    "mean_fare": 27.450031811742246,
+    "mean_miles": 4.811465007540465
+  },
+  "n_zone_with_trips": 262,
+  "spike_events_listed": 50,
+  "spike_definition": "z-score >= 2.0 dan >= 30 perjalanan pada slot (zona,tanggal,jam)",
+  "_profile": "default",
+  "_generated_at": "2026-12-13 23:24:50"
+}

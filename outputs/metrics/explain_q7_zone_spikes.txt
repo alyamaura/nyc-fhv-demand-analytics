@@ -1,0 +1,117 @@
+== Physical Plan ==
+AdaptiveSparkPlan (20)
++- TakeOrderedAndProject (19)
+   +- Project (18)
+      +- BroadcastHashJoin LeftOuter BuildRight (17)
+         :- Project (12)
+         :  +- Filter (11)
+         :     +- Window (10)
+         :        +- Project (9)
+         :           +- Window (8)
+         :              +- Sort (7)
+         :                 +- Exchange (6)
+         :                    +- HashAggregate (5)
+         :                       +- Exchange (4)
+         :                          +- HashAggregate (3)
+         :                             +- Project (2)
+         :                                +- Scan parquet  (1)
+         +- BroadcastExchange (16)
+            +- Project (15)
+               +- Filter (14)
+                  +- Scan csv  (13)
+
+
+(1) Scan parquet 
+Output [5]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, year#3738, month#3739]
+Batched: true
+Location: InMemoryFileIndex [file:/C:/proyek/nyc-fhv-demand-analytics/data/processed/silver/fhvhv_clean]
+ReadSchema: struct<pu_loc:int,pickup_date:date,pickup_hour:int>
+
+(2) Project
+Output [3]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734]
+Input [5]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, year#3738, month#3739]
+
+(3) HashAggregate
+Input [3]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734]
+Keys [3]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734]
+Functions [1]: [partial_count(1)]
+Aggregate Attributes [1]: [count#7531L]
+Results [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, count#7532L]
+
+(4) Exchange
+Input [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, count#7532L]
+Arguments: hashpartitioning(pu_loc#3722, pickup_date#3733, pickup_hour#3734, 48), ENSURE_REQUIREMENTS, [plan_id=4358]
+
+(5) HashAggregate
+Input [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, count#7532L]
+Keys [3]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734]
+Functions [1]: [count(1)]
+Aggregate Attributes [1]: [count(1)#7421L]
+Results [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, count(1)#7421L AS trips#7422L]
+
+(6) Exchange
+Input [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L]
+Arguments: hashpartitioning(pu_loc#3722, 48), ENSURE_REQUIREMENTS, [plan_id=4361]
+
+(7) Sort
+Input [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L]
+Arguments: [pu_loc#3722 ASC NULLS FIRST], false, 0
+
+(8) Window
+Input [4]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L]
+Arguments: [avg(trips#7422L) windowspecdefinition(pu_loc#3722, specifiedwindowframe(RowFrame, unboundedpreceding$(), unboundedfollowing$())) AS zone_mean#7428], [pu_loc#3722]
+
+(9) Project
+Output [6]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428, cast(trips#7422L as double) AS _w0#7460]
+Input [5]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428]
+
+(10) Window
+Input [6]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428, _w0#7460]
+Arguments: [stddev_pop(_w0#7460) windowspecdefinition(pu_loc#3722, specifiedwindowframe(RowFrame, unboundedpreceding$(), unboundedfollowing$())) AS zone_std#7443], [pu_loc#3722]
+
+(11) Filter
+Input [7]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428, _w0#7460, zone_std#7443]
+Condition : (CASE WHEN (zone_std#7443 > 0.0) THEN (((cast(trips#7422L as double) - zone_mean#7428) / zone_std#7443) >= 2.0) END AND (trips#7422L >= 30))
+
+(12) Project
+Output [6]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428, CASE WHEN (zone_std#7443 > 0.0) THEN ((cast(trips#7422L as double) - zone_mean#7428) / zone_std#7443) END AS zscore#7475]
+Input [7]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428, _w0#7460, zone_std#7443]
+
+(13) Scan csv 
+Output [3]: [LocationID#3778, Borough#3779, Zone#3780]
+Batched: false
+Location: InMemoryFileIndex [file:/C:/proyek/nyc-fhv-demand-analytics/data/raw/taxi_zone_lookup.csv]
+PushedFilters: [IsNotNull(LocationID)]
+ReadSchema: struct<LocationID:string,Borough:string,Zone:string>
+
+(14) Filter
+Input [3]: [LocationID#3778, Borough#3779, Zone#3780]
+Condition : (isnotnull(LocationID#3778) AND isnotnull(cast(LocationID#3778 as int)))
+
+(15) Project
+Output [3]: [cast(LocationID#3778 as int) AS LocationID#3786, Borough#3779, Zone#3780]
+Input [3]: [LocationID#3778, Borough#3779, Zone#3780]
+
+(16) BroadcastExchange
+Input [3]: [LocationID#3786, Borough#3779, Zone#3780]
+Arguments: HashedRelationBroadcastMode(List(cast(input[0, int, true] as bigint)),false), [plan_id=4369]
+
+(17) BroadcastHashJoin
+Left keys [1]: [pu_loc#3722]
+Right keys [1]: [LocationID#3786]
+Join type: LeftOuter
+Join condition: None
+
+(18) Project
+Output [8]: [pu_loc#3722, Zone#3780, Borough#3779, pickup_date#3733, pickup_hour#3734, trips#7422L, round(zone_mean#7428, 2) AS zone_mean#7505, round(zscore#7475, 2) AS zscore#7506]
+Input [9]: [pu_loc#3722, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7428, zscore#7475, LocationID#3786, Borough#3779, Zone#3780]
+
+(19) TakeOrderedAndProject
+Input [8]: [pu_loc#3722, Zone#3780, Borough#3779, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7505, zscore#7506]
+Arguments: 50, [zscore#7506 DESC NULLS LAST], [pu_loc#3722, Zone#3780, Borough#3779, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7505, zscore#7506]
+
+(20) AdaptiveSparkPlan
+Output [8]: [pu_loc#3722, Zone#3780, Borough#3779, pickup_date#3733, pickup_hour#3734, trips#7422L, zone_mean#7505, zscore#7506]
+Arguments: isFinalPlan=false
+
+

@@ -1,0 +1,4 @@
+variant,seconds
+python_udf,22.089
+pandas_udf,23.012
+builtin_when,0.343

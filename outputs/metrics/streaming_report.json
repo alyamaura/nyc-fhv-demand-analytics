@@ -1,0 +1,187 @@
+{
+  "start_date": "2026-03-18",
+  "end_date": "2026-03-18",
+  "files": 6,
+  "rows_per_file": [
+    47749,
+    84109,
+    155972,
+    133401,
+    159523,
+    141560
+  ],
+  "micro_batches": [
+    {
+      "batch_id": 0,
+      "updated_window_rows": 8841,
+      "top_zone": "LaGuardia Airport",
+      "top_zone_trips": 2608
+    },
+    {
+      "batch_id": 2,
+      "updated_window_rows": 10340,
+      "top_zone": "East New York",
+      "top_zone_trips": 1404
+    },
+    {
+      "batch_id": 4,
+      "updated_window_rows": 11339,
+      "top_zone": "LaGuardia Airport",
+      "top_zone_trips": 2386
+    },
+    {
+      "batch_id": 6,
+      "updated_window_rows": 11260,
+      "top_zone": "LaGuardia Airport",
+      "top_zone_trips": 3375
+    },
+    {
+      "batch_id": 8,
+      "updated_window_rows": 11231,
+      "top_zone": "LaGuardia Airport",
+      "top_zone_trips": 3633
+    },
+    {
+      "batch_id": 10,
+      "updated_window_rows": 10818,
+      "top_zone": "LaGuardia Airport",
+      "top_zone_trips": 4217
+    }
+  ],
+  "progress": [
+    {
+      "batchId": 0,
+      "numInputRows": 47749,
+      "processedRowsPerSecond": 6856.547960941987,
+      "watermark": "1970-01-01T00:00:00.000Z",
+      "stateRowsTotal": 8841,
+      "stateRowsUpdated": 8841,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 6963
+    },
+    {
+      "batchId": 1,
+      "numInputRows": 0,
+      "processedRowsPerSecond": 0.0,
+      "watermark": "2026-03-18T03:44:58.000Z",
+      "stateRowsTotal": 709,
+      "stateRowsUpdated": 0,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 2973
+    },
+    {
+      "batchId": 2,
+      "numInputRows": 84109,
+      "processedRowsPerSecond": 16906.33165829146,
+      "watermark": "2026-03-18T03:44:58.000Z",
+      "stateRowsTotal": 11049,
+      "stateRowsUpdated": 10340,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 4975
+    },
+    {
+      "batchId": 3,
+      "numInputRows": 0,
+      "processedRowsPerSecond": 0.0,
+      "watermark": "2026-03-18T07:44:59.000Z",
+      "stateRowsTotal": 942,
+      "stateRowsUpdated": 0,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 2763
+    },
+    {
+      "batchId": 4,
+      "numInputRows": 155972,
+      "processedRowsPerSecond": 33636.402846668105,
+      "watermark": "2026-03-18T07:44:59.000Z",
+      "stateRowsTotal": 12281,
+      "stateRowsUpdated": 11339,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 4637
+    },
+    {
+      "batchId": 5,
+      "numInputRows": 0,
+      "processedRowsPerSecond": 0.0,
+      "watermark": "2026-03-18T11:44:59.000Z",
+      "stateRowsTotal": 946,
+      "stateRowsUpdated": 0,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 2685
+    },
+    {
+      "batchId": 6,
+      "numInputRows": 133401,
+      "processedRowsPerSecond": 29533.097188399377,
+      "watermark": "2026-03-18T11:44:59.000Z",
+      "stateRowsTotal": 12206,
+      "stateRowsUpdated": 11260,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 4517
+    },
+    {
+      "batchId": 7,
+      "numInputRows": 0,
+      "processedRowsPerSecond": 0.0,
+      "watermark": "2026-03-18T15:44:59.000Z",
+      "stateRowsTotal": 939,
+      "stateRowsUpdated": 0,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 2685
+    },
+    {
+      "batchId": 8,
+      "numInputRows": 159523,
+      "processedRowsPerSecond": 35969.10935738445,
+      "watermark": "2026-03-18T15:44:59.000Z",
+      "stateRowsTotal": 12170,
+      "stateRowsUpdated": 11231,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 4435
+    },
+    {
+      "batchId": 9,
+      "numInputRows": 0,
+      "processedRowsPerSecond": 0.0,
+      "watermark": "2026-03-18T19:44:59.000Z",
+      "stateRowsTotal": 923,
+      "stateRowsUpdated": 0,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 2748
+    },
+    {
+      "batchId": 10,
+      "numInputRows": 141560,
+      "processedRowsPerSecond": 31228.766821089783,
+      "watermark": "2026-03-18T19:44:59.000Z",
+      "stateRowsTotal": 11741,
+      "stateRowsUpdated": 10818,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 4533
+    },
+    {
+      "batchId": 11,
+      "numInputRows": 0,
+      "processedRowsPerSecond": 0.0,
+      "watermark": "2026-03-18T23:44:59.000Z",
+      "stateRowsTotal": 861,
+      "stateRowsUpdated": 0,
+      "rowsDroppedByWatermark": 0,
+      "triggerExecutionMs": 2810
+    }
+  ],
+  "config": {
+    "window": "10 minutes",
+    "watermark": "15 minutes",
+    "output_mode": "update",
+    "sink": "foreachBatch -> Parquet (append) + ringkasan konsol",
+    "checkpoint": "C:\\proyek\\nyc-fhv-demand-analytics\\data\\checkpoint",
+    "max_files_per_trigger": 1
+  },
+  "n_spikes": 30,
+  "n_rising": 30,
+  "n_micro_batches": 6,
+  "meets_3_batches": true,
+  "_profile": "default",
+  "_generated_at": "2026-12-08 13:22:02"
+}
