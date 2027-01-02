@@ -1,0 +1,3 @@
+model,test_rmse,test_mae,test_r2
+LinearRegression,11.379,6.7768,0.7955
+RandomForestRegressor,12.2533,7.1548,0.7628

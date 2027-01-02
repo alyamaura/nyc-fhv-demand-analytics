@@ -1,0 +1,22 @@
+{
+  "silver_rows": 126547935,
+  "sample_fraction": 0.007902,
+  "sample_rows": 1001157,
+  "target": "base_passenger_fare",
+  "target_column": "fare",
+  "features": [
+    "pu_loc",
+    "do_loc",
+    "provider",
+    "pickup_hour",
+    "pickup_dow",
+    "trip_miles",
+    "is_weekend_i"
+  ],
+  "write_sec": 14.059,
+  "leakage_guard": "fitur terlarang untuk target ini: ['driver_pay', 'dropoff_ts', 'duration_min', 'duration_sec', 'fare', 'fare_per_mile', 'tips', 'tolls', 'trip_time_sec']",
+  "path": "C:\\proyek\\nyc-fhv-demand-analytics\\data\\processed\\ml\\features_sample",
+  "note": "Sampel acak sederhana; pelatihan memakai sampel karena keterbatasan RAM 16 GB (dijelaskan di laporan).",
+  "_profile": "default",
+  "_generated_at": "2026-12-26 22:45:17"
+}
